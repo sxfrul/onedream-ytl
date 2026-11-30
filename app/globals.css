@@ -1,33 +1,92 @@
+/* ==========================================================================
+   Beauteeq by Sarah — Global Styles
+   --------------------------------------------------------------------------
+   HOW THIS FILE IS ORGANISED (for teammates):
+     1. Design tokens  — every colour, font size and spacing used on the site.
+                          Change a value here and it updates everywhere.
+     2. Base           — resets + defaults for the whole site.
+     3. Reusable bits  — buttons, section headers, containers.
+     4. Components     — one clearly-labelled block per section of the page
+                          (header, hero, categories, ... footer).
+   Class names follow BEM:  .hero__dot  =  "the dot inside the hero".
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS — the "Blush & Cocoa" palette
+   -------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Colours */
+  --color-cream: #faf5f0;      /* main background (Ivory Cream)            */
+  --color-sand: #f3eae2;       /* alternate background (Warm Sand)          */
+  --color-rose: #c08a87;       /* primary accent (Dusty Rose)               */
+  --color-rose-gold: #b76e79;  /* strong accent for buttons (Rose Gold)     */
+  --color-cocoa: #3d2b24;      /* main text + dark footer (Deep Cocoa)      */
+  --color-gold: #d9b99b;       /* decorative highlight (Soft Gold)          */
+  --color-white: #ffffff;
+  --color-rose-soft: #e8d5d0;  /* light rose for borders / subtle fills     */
+
+  /* Text colours on cream pass WCAG contrast (cocoa on cream ≈ 10:1).     */
+
+  /* Typography
+     The font files themselves are loaded in app/layout.js (next/font).
+     These variables just give them friendly CSS names.                    */
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-body: var(--font-jost), "Segoe UI", Arial, sans-serif;
+
+  /* Font sizes — mobile-first; bigger desktop sizes live in the media query */
+  --fs-h1: clamp(2.1rem, 6vw, 4rem);       /* hero headline                 */
+  --fs-h2: clamp(1.6rem, 4vw, 2.5rem);     /* section titles                */
+  --fs-h3: 1.15rem;                        /* card titles                   */
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+
+  /* Spacing + layout */
+  --container: 72rem;                      /* max content width (1152px)    */
+  --space-section: 4rem;                   /* gap between page sections     */
+  --radius: 0.75rem;
+  --radius-pill: 999px;
+
+  /* Motion — one speed so the whole site feels consistent                  */
+  --transition: 0.3s ease;
+
+  /* Focus ring — visible for keyboard users                                */
+  --focus-ring: 2px solid var(--color-rose-gold);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+/* --------------------------------------------------------------------------
+   2. BASE
+   -------------------------------------------------------------------------- */
 * {
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--color-cocoa);
+  background-color: var(--color-cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* Headings use the serif display font for that boutique feel              */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 a {
@@ -35,8 +94,851 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
+ul {
+  list-style: none;
+}
+
+/* Anything that can be Tabbed to gets a visible focus outline              */
+a:focus-visible,
+button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Respect visitors who prefer less motion (accessibility)                  */
+@media (prefers-reduced-motion: reduce) {
   html {
-    color-scheme: dark;
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Visually hidden text — read aloud by screen readers, invisible on screen.
+   Used to label icon-only buttons (e.g. the search icon).                  */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. REUSABLE PIECES
+   -------------------------------------------------------------------------- */
+
+/* Centred content wrapper used by every section */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* Small uppercase label above section titles (e.g. "Promosi")              */
+.eyebrow {
+  display: block;
+  font-size: var(--fs-small);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-rose-gold);
+  margin-bottom: 0.5rem;
+}
+
+.section {
+  padding-block: var(--space-section);
+}
+
+.section--sand {
+  background-color: var(--color-sand);
+}
+
+/* Section header: eyebrow + big serif title, centred */
+.section-head {
+  text-align: center;
+  max-width: 38rem;
+  margin: 0 auto 2.5rem;
+}
+
+.section-head__title {
+  font-size: var(--fs-h2);
+}
+
+/* Buttons ---------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.85rem 1.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition),
+    border-color var(--transition), transform var(--transition);
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Primary: solid rose gold, white text */
+.btn--primary {
+  background-color: var(--color-rose-gold);
+  color: var(--color-white);
+}
+
+.btn--primary:hover {
+  background-color: var(--color-cocoa);
+}
+
+/* Secondary: outlined */
+.btn--outline {
+  background-color: transparent;
+  border-color: currentColor;
+  color: var(--color-cocoa);
+}
+
+.btn--outline:hover {
+  background-color: var(--color-cocoa);
+  color: var(--color-cream);
+}
+
+/* WhatsApp button (header, hero, mobile menu, footer) */
+.btn--whatsapp {
+  background-color: #25d366; /* WhatsApp brand green */
+  color: #06301b;            /* very dark green — passes contrast */
+}
+
+.btn--whatsapp:hover {
+  background-color: #1ebe5b;
+}
+
+/* --------------------------------------------------------------------------
+   4. COMPONENTS
+   -------------------------------------------------------------------------- */
+
+/* ===== Header ============================================================ */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: rgba(250, 245, 240, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-rose-soft);
+}
+
+.header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.25rem;
+  padding-block: 0.5rem;
+}
+
+/* Logo — text-based for now; swap in an <Image> later if Sarah gets one   */
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--color-cocoa);
+  white-space: nowrap;
+}
+
+.logo em {
+  font-style: italic;
+  color: var(--color-rose-gold);
+}
+
+/* Desktop navigation — hidden on mobile, where the burger shows instead   */
+.nav__list {
+  display: none;
+}
+
+.nav__link {
+  font-size: var(--fs-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Underline that grows on hover — subtle, elegant */
+.nav__link {
+  position: relative;
+}
+
+.nav__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background-color: var(--color-rose-gold);
+  transform: scaleX(0);
+  transition: transform var(--transition);
+}
+
+.nav__link:hover::after,
+.nav__link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Row of controls (search, language, WhatsApp, burger) */
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--color-rose-soft);
+  background-color: transparent;
+  color: var(--color-cocoa);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.icon-btn:hover {
+  background-color: var(--color-rose-soft);
+}
+
+/* Language toggle: "EN | BM" with the active language highlighted         */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-rose-soft);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.lang-toggle__btn {
+  padding: 0.35rem 0.7rem;
+  background: transparent;
+  border: none;
+  color: var(--color-cocoa);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--transition), background-color var(--transition);
+}
+
+.lang-toggle__btn[aria-current="true"] {
+  opacity: 1;
+  background-color: var(--color-cocoa);
+  color: var(--color-cream);
+}
+
+/* WhatsApp button hidden on the smallest screens; appears from 30rem up   */
+.header__whatsapp {
+  display: none;
+}
+
+/* Mobile menu (burger) ---------------------------------------------------- */
+
+.burger {
+  display: inline-flex;
+}
+
+.burger__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.burger__bar {
+  width: 18px;
+  height: 2px;
+  background-color: var(--color-cocoa);
+  transition: transform var(--transition), opacity var(--transition);
+}
+
+/* Animate burger into an X when the menu is open */
+.burger[aria-expanded="true"] .burger__bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.burger[aria-expanded="true"] .burger__bar:nth-child(2) {
+  opacity: 0;
+}
+
+.burger[aria-expanded="true"] .burger__bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* The dropdown panel under the header on mobile */
+.mobile-menu {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+  background-color: var(--color-cream);
+  border-bottom: 1px solid var(--color-rose-soft);
+}
+
+.mobile-menu--open {
+  max-height: 25rem; /* tall enough for nav links + WhatsApp button */
+}
+
+.mobile-menu__list {
+  padding: 0.5rem 1.25rem 1rem;
+}
+
+.mobile-menu__link {
+  display: block;
+  padding: 0.7rem 0;
+  font-size: var(--fs-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-rose-soft);
+}
+
+.mobile-menu__whatsapp {
+  margin-top: 1rem;
+  width: 100%;
+}
+
+/* ===== Hero carousel ===================================================== */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-sand);
+}
+
+/* The track holds all slides side by side; we slide it with transform     */
+.hero__track {
+  display: flex;
+  transition: transform 0.6s ease;
+}
+
+/* Respect reduced motion: jump-cut instead of sliding */
+@media (prefers-reduced-motion: reduce) {
+  .hero__track {
+    transition: none;
+  }
+}
+
+.hero__slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-height: 78vh; /* big, confident banner */
+  display: flex;
+  align-items: center;
+}
+
+/* The photo fills the slide */
+.hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Soft dark scrim so white text is readable on any photo                  */
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(61, 43, 36, 0.72) 0%,
+    rgba(61, 43, 36, 0.35) 55%,
+    rgba(61, 43, 36, 0.1) 100%
+  );
+}
+
+.hero__content {
+  position: relative;
+  z-index: 1;
+  color: var(--color-white);
+  max-width: 34rem;
+  padding-block: 6rem;
+}
+
+.hero__eyebrow {
+  display: block;
+  font-size: var(--fs-small);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  margin-bottom: 0.75rem;
+}
+
+.hero__title {
+  font-size: var(--fs-h1);
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.hero__text {
+  font-size: 1.05rem;
+  margin-bottom: 1.75rem;
+  max-width: 26rem;
+}
+
+/* Arrows ------------------------------------------------------------------ */
+
+.hero__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: none; /* arrows only appear on wider screens */
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background-color: rgba(61, 43, 36, 0.35);
+  color: var(--color-white);
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color var(--transition);
+}
+
+.hero__arrow:hover {
+  background-color: var(--color-rose-gold);
+}
+
+.hero__arrow--prev {
+  left: 1rem;
+}
+
+.hero__arrow--next {
+  right: 1rem;
+}
+
+/* Dots -------------------------------------------------------------------- */
+
+.hero__dots {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.hero__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-white);
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color var(--transition), transform var(--transition);
+}
+
+.hero__dot--active {
+  background-color: var(--color-white);
+  transform: scale(1.25);
+}
+
+/* ===== Category tiles ==================================================== */
+
+.categories__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2 columns on phones */
+  gap: 1rem;
+}
+
+.category-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 13rem;
+  background-color: var(--color-sand);
+}
+
+/* Makeup is the star: spans both columns and is extra tall                */
+.category-tile--featured {
+  grid-column: span 2;
+  min-height: 18rem;
+}
+
+.category-tile__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.category-tile:hover .category-tile__image {
+  transform: scale(1.04);
+}
+
+/* Gradient at the bottom so the label is readable on any photo            */
+.category-tile__label-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(
+    to top,
+    rgba(61, 43, 36, 0.78),
+    rgba(61, 43, 36, 0)
+  );
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.category-tile__name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.category-tile--featured .category-tile__name {
+  font-size: 1.6rem;
+}
+
+.category-tile__count {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  margin-top: 0.15rem;
+}
+
+.category-tile__arrow {
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: transform var(--transition);
+}
+
+.category-tile:hover .category-tile__arrow {
+  transform: translateX(4px);
+}
+
+/* ===== Promotions ========================================================= */
+
+.promo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.promo-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background-color: var(--color-white);
+  box-shadow: 0 2px 14px rgba(61, 43, 36, 0.08);
+}
+
+.promo-card__image {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.promo-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The badge floats over the photo ("Bundle Deal", "20% Off" ...)          */
+.promo-card__badge {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1;
+  background-color: var(--color-rose-gold);
+  color: var(--color-white);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+}
+
+.promo-card__body {
+  padding: 1.25rem;
+}
+
+.promo-card__title {
+  font-size: var(--fs-h3);
+  margin-bottom: 0.4rem;
+}
+
+.promo-card__text {
+  color: rgba(61, 43, 36, 0.75);
+  margin-bottom: 0.25rem;
+}
+
+.promo-card__ends {
+  font-size: var(--fs-small);
+  color: var(--color-rose-gold);
+  font-weight: 500;
+}
+
+/* ===== Featured products ================================================== */
+
+.products-scroller {
+  /* Horizontal swipe on phones, like Shopee/Lazada product rows           */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 11rem;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.75rem;
+  scrollbar-width: thin;
+}
+
+.product-card {
+  scroll-snap-align: start;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(61, 43, 36, 0.07);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(61, 43, 36, 0.12);
+}
+
+.product-card__image {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  width: 100%;
+}
+
+.product-card__body {
+  padding: 0.75rem 0.85rem 0.9rem;
+}
+
+/* Brand stays small + uppercase; product name in the serif font           */
+.product-card__brand {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-rose-gold);
+  margin-bottom: 0.15rem;
+}
+
+.product-card__name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 0.4rem;
+}
+
+.product-card__price {
+  font-weight: 600;
+}
+
+.product-card__price--old {
+  color: rgba(61, 43, 36, 0.45);
+  text-decoration: line-through;
+  font-weight: 400;
+  font-size: var(--fs-small);
+  margin-left: 0.35rem;
+}
+
+/* Product cards with a "Best Seller" ribbon get this class on their image
+   wrapper so the ribbon can be positioned over the photo.                  */
+.product-card__tag {
+  position: relative;
+}
+
+.product-card__flag {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 1;
+  background-color: var(--color-cocoa);
+  color: var(--color-gold);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-pill);
+}
+
+/* ===== Footer ============================================================== */
+
+.footer {
+  background-color: var(--color-cocoa);
+  color: var(--color-cream);
+  padding-top: 3.5rem;
+}
+
+.footer a:hover {
+  color: var(--color-gold);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.25rem;
+}
+
+.footer__brand-name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--color-white);
+  margin-bottom: 0.75rem;
+}
+
+.footer__text {
+  color: rgba(250, 245, 240, 0.8);
+  font-size: var(--fs-small);
+}
+
+.footer__title {
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  margin-bottom: 1rem;
+}
+
+.footer__list li {
+  margin-bottom: 0.6rem;
+  font-size: var(--fs-small);
+}
+
+.footer__social {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.footer__social .icon-btn {
+  border-color: rgba(250, 245, 240, 0.35);
+  color: var(--color-cream);
+}
+
+.footer__social .icon-btn:hover {
+  background-color: rgba(250, 245, 240, 0.15);
+  color: var(--color-gold);
+}
+
+.footer__bottom {
+  margin-top: 2.75rem;
+  border-top: 1px solid rgba(250, 245, 240, 0.2);
+  padding: 1.25rem 0 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(250, 245, 240, 0.6);
+}
+
+/* ==========================================================================
+   DESKTOP — one breakpoint at 48rem (768px) keeps things simple.
+   Everything below only applies on tablet/desktop.
+   ========================================================================== */
+@media (min-width: 48rem) {
+  :root {
+    --fs-h3: 1.25rem;
+    --space-section: 5.5rem;
+  }
+
+  /* Header: show full nav, hide burger, show WhatsApp button              */
+  .nav__list {
+    display: flex;
+    gap: 1.75rem;
+  }
+
+  .burger,
+  .mobile-menu {
+    display: none;
+  }
+
+  .header__whatsapp {
+    display: inline-flex;
+  }
+
+  /* Hero arrows become visible */
+  .hero__arrow {
+    display: inline-flex;
+  }
+
+  .hero__slide {
+    min-height: 88vh;
+  }
+
+  /* Categories: 3 columns, Makeup still spans 2 */
+  .categories__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Promo cards become image-left / text-right on desktop */
+  .promo-card {
+    grid-template-columns: 16rem 1fr;
+  }
+
+  .promo-card__image {
+    aspect-ratio: auto;
+    min-height: 100%;
+  }
+
+  /* Products: switch from swipe row to a 4-across grid */
+  .products-scroller {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-columns: unset;
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  /* Footer: 4 columns */
+  .footer__grid {
+    grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+    gap: 3rem;
+  }
+}
+
+/* WhatsApp button appears in the header once there is room (≥30rem)      */
+@media (min-width: 30rem) {
+  .header__whatsapp {
+    display: inline-flex;
   }
 }
