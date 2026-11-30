@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Beauteeq by Sarah — website
 
-## Getting Started
+A premium, mobile-first landing page for a Malaysian beauty boutique
+(makeup, skincare, shoes and bags), with English / Bahasa Melayu support.
 
-First, run the development server:
+Built with **Next.js** (App Router, plain JavaScript + JSX) and **no other
+frameworks** — one commented CSS file, hand-written components. Deployed
+free on Vercel.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install     # first time only
+npm run dev     # start the dev site
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. Saved edits appear automatically.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Project map — where to change things
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| I want to change…                        | Open this file                          |
+| ---------------------------------------- | --------------------------------------- |
+| Colours, fonts, spacing                  | `app/globals.css` (tokens at the top)   |
+| Any visible text (EN and BM)             | `lib/i18n/en.js` + `lib/i18n/bm.js`     |
+| WhatsApp number, address, opening hours  | `data/shopInfo.js`                      |
+| Hero banner photos / order of slides     | `public/images/hero/` + `data/heroSlides.js` |
+| Category tiles                           | `public/images/categories/` + `data/categories.js` |
+| **Promotions (staff!)**                  | `data/promotions.js` + text in `lib/i18n/en.js`/`bm.js` |
+| Best-seller products                     | `data/featuredProducts.js`              |
+| Placeholder images → real photos         | see `public/images/README.md`           |
 
-## Learn More
+## Adding text in both languages
 
-To learn more about Next.js, take a look at the following resources:
+Never type visible words directly in a component. Add a key to
+`lib/i18n/en.js` **and** `lib/i18n/bm.js`, then use
+`const { t } = useLanguage()` in the component and read `t.someSection.someKey`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying (free live link)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push this repo to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new), import the repo.
+3. Click Deploy — Vercel gives a free `https://….vercel.app` link.
 
-## Deploy on Vercel
+No environment variables are needed for the landing page. When the payment
+step arrives, keys go in `.env.local` (copy from `.env.local.example`),
+which is git-ignored — never commit secrets.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap (not built yet, by design)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Product catalogue pages (`/makeup`, `/skincare`, …)
+- Cart + checkout
+- Online payment via a Malaysian gateway in test mode
+- Admin page for staff to edit promotions (the data shape in
+  `data/promotions.js` is already designed for this)
+
+## Regenerating placeholder images
+
+```
+node scripts/make-placeholders.mjs
+```
