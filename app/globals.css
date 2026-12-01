@@ -936,6 +936,517 @@ button:focus-visible {
   }
 }
 
+/* ===== Admin (staff page) =================================================== */
+
+/* Login card — small, centred, feels like the rest of the site */
+.admin-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 2rem 1.25rem;
+}
+
+.admin-login__card {
+  width: 100%;
+  max-width: 24rem;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 24px rgba(61, 43, 36, 0.12);
+  padding: 2rem 1.75rem;
+}
+
+.admin-login__title {
+  font-size: 1.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin-login__intro {
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.75);
+  margin-bottom: 1.5rem;
+}
+
+.admin-login__alert {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 4px;
+  font-size: var(--fs-small);
+  background-color: var(--color-rose-soft);
+  color: var(--color-cocoa);
+}
+
+/* Admin layout + top bar */
+.admin-page {
+  padding: 1.5rem 0 3rem;
+}
+
+.admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-bar__title {
+  font-size: 1.5rem;
+}
+
+.admin-bar__actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* Search + category filter row */
+.admin-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-filters input,
+.admin-filters select,
+.admin-form__field input,
+.admin-form__field select,
+.admin-form__field textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--color-cocoa);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-rose-soft);
+  border-radius: 6px;
+}
+
+/* Product table becomes stacked cards on phones */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 14px rgba(61, 43, 36, 0.08);
+}
+
+.admin-table th {
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-rose-gold);
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid var(--color-rose-soft);
+}
+
+.admin-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-rose-soft);
+  vertical-align: middle;
+  font-size: var(--fs-small);
+}
+
+.admin-table__product {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 12rem;
+}
+
+.admin-table__thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: var(--color-sand);
+}
+
+.admin-table__name {
+  font-weight: 600;
+}
+
+.admin-table__brand {
+  display: block;
+  font-size: 0.75rem;
+  color: rgba(61, 43, 36, 0.6);
+}
+
+/* Status pills */
+.pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+}
+
+.pill--ok {
+  background-color: #e2f4e8;
+  color: #1c6b3c;
+}
+
+.pill--low {
+  background-color: #fdf1d8;
+  color: #8a6116;
+}
+
+.pill--out {
+  background-color: #f7e0de;
+  color: #a3352c;
+}
+
+.pill--hidden {
+  background-color: var(--color-sand);
+  color: rgba(61, 43, 36, 0.65);
+}
+
+/* Small inline action buttons in the table */
+.admin-table__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.btn--small {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.78rem;
+}
+
+.btn--danger {
+  background-color: transparent;
+  border-color: #a3352c;
+  color: #a3352c;
+}
+
+.btn--danger:hover {
+  background-color: #a3352c;
+  color: var(--color-white);
+}
+
+/* Add / edit product form — a modal-style panel */
+.admin-form {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  background-color: rgba(61, 43, 36, 0.45);
+  padding: 2rem 1rem;
+}
+
+.admin-form__panel {
+  max-width: 34rem;
+  margin-inline: auto;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  box-shadow: 0 12px 40px rgba(61, 43, 36, 0.25);
+}
+
+.admin-form__title {
+  font-size: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-form__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.admin-form__field label {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.admin-form__hint {
+  font-size: 0.78rem;
+  color: rgba(61, 43, 36, 0.6);
+}
+
+.admin-form__preview {
+  background-color: var(--color-cream);
+  border: 1px dashed var(--color-rose);
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* Checkbox rows: big tap targets */
+.admin-form__check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-form__check input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-rose-gold);
+}
+
+.admin-form__buttons {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-form__error {
+  background-color: #f7e0de;
+  color: #a3352c;
+  border-radius: 4px;
+  padding: 0.6rem 0.9rem;
+  font-size: var(--fs-small);
+  margin-bottom: 1rem;
+}
+
+/* Image upload row */
+.admin-form__upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-form__thumb {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 6px;
+  object-fit: cover;
+  background-color: var(--color-sand);
+}
+
+.admin-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: rgba(61, 43, 36, 0.7);
+}
+
+/* Confirm dialog (delete) */
+.admin-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(61, 43, 36, 0.45);
+  padding: 1rem;
+}
+
+.admin-confirm__card {
+  max-width: 26rem;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+.admin-confirm__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+/* ===== Catalogue pages (/makeup, ...) ======================================== */
+
+.catalogue {
+  padding: 2rem 0 4rem;
+}
+
+.catalogue__head {
+  text-align: center;
+  margin-bottom: 2.25rem;
+}
+
+.catalogue__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.catalogue__grid .product-card {
+  scroll-snap-align: unset;
+}
+
+/* Product detail modal (click a product card) */
+.product-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  background-color: rgba(61, 43, 36, 0.5);
+  padding: 1.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-dialog__panel {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.product-dialog__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(61, 43, 36, 0.55);
+  color: var(--color-white);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.product-dialog__image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background-color: var(--color-sand);
+}
+
+.product-dialog__body {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.product-dialog__brand {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-rose-gold);
+  margin-bottom: 0.25rem;
+}
+
+.product-dialog__name {
+  font-size: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.product-dialog__price {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.product-dialog__price--old {
+  color: rgba(61, 43, 36, 0.45);
+  text-decoration: line-through;
+  font-weight: 400;
+  font-size: var(--fs-small);
+  margin-left: 0.5rem;
+}
+
+.product-dialog__stock {
+  margin-bottom: 1.25rem;
+}
+
+/* ===== Product card extras (used on catalogue + best sellers) ================ */
+
+.product-card__link {
+  display: block; /* whole card is clickable */
+  cursor: pointer;
+}
+
+.product-card__stock {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 1;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-pill);
+}
+
+.product-card__stock--low {
+  background-color: var(--color-gold);
+  color: var(--color-cocoa);
+}
+
+.product-card__stock--out {
+  background-color: var(--color-cocoa);
+  color: var(--color-white);
+}
+
+.product-card__flag--off {
+  top: 2.1rem; /* sits under the Best Seller ribbon when both show */
+}
+
+.featured__sample-note {
+  text-align: center;
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.65);
+  margin-top: 1.25rem;
+}
+
+/* Desktop refinements */
+@media (min-width: 48rem) {
+  .admin-filters {
+    grid-template-columns: 1fr 14rem;
+  }
+
+  .admin-form__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-form__grid--wide {
+    grid-column: span 2;
+  }
+
+  .catalogue__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .catalogue__grid .product-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* Phones: table headers hidden, each row reads as a card */
+@media (max-width: 47.99rem) {
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    display: block;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-rose-soft);
+  }
+
+  .admin-table td {
+    display: block;
+    border: none;
+    padding: 0.15rem 0;
+  }
+
+  .admin-table__actions {
+    margin-top: 0.5rem;
+  }
+}
+
 /* WhatsApp button appears in the header once there is room (≥30rem)      */
 @media (min-width: 30rem) {
   .header__whatsapp {
