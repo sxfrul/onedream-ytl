@@ -3,30 +3,34 @@
 // ==========================================================================
 // /admin — the staff page.
 // --------------------------------------------------------------------------
-// FLOW:
-//   1. On load, ask /api/auth whether someone is already logged in
-//      (Supabase sessions persist, so staff stay logged in on their phones).
-//   2. If not → show the login form.
-//   3. If yes → load the full product list and show the manager:
-//      search + category filter, table, add/edit form, delete confirmation.
-//
-// All writes go through /api/products (which re-checks the staff session
-// server-side). Everything is translated EN/BM like the rest of the site.
+// HOW LOGIN WORKS HERE (simple + robust):
+//   * LoginForm POSTs to /api/auth and receives the staff session tokens.
+//   * We keep the ACCESS TOKEN in React state + localStorage, and attach
+//     it as an Authorization header on EVERY /api/products call. The page
+//     does not depend on the Supabase browser client or its session
+//     restore — one code path, no races.
+//   * "Remember me" = the token in localStorage; sessions last 1 hour, and
+//     /api/auth/refresh (called on load) renews an expired one.
 // ==========================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { useLanguage, format } from "@/lib/i18n";
 import { CATEGORY_IDS } from "@/lib/products";
 import LoginForm from "@/components/admin/LoginForm";
 import ProductTable from "@/components/admin/ProductTable";
 import ProductForm from "@/components/admin/ProductForm";
 
+// localStorage keys for the staff session
+const TOKEN_KEY = "beauteeq-admin-token";
+const REFRESH_KEY = "beauteeq-admin-refresh";
+
 export default function AdminPage() {
   const { t } = useLanguage();
 
   // "checking" → "login" → "ready"
   const [authState, setAuthState] = useState("checking");
+  // The staff session (kept in state while the page is open)
+  const [token, setToken] = useState(null);
 
   const [products, setProducts] = useState([]);
   const [loadError, setLoadError] = useState(false);
@@ -41,21 +45,75 @@ export default function AdminPage() {
   // the delete confirmation ({ product } = asking, null = closed)
   const [deleting, setDeleting] = useState(null);
 
-  // --- check existing session on load -------------------------------------
+  // --- restore a remembered session on load ------------------------------
   useEffect(() => {
-    // supabase-js restores a saved session by itself; ask it if there is one.
-    supabase.auth.getSession().then(({ data }) => {
-      setAuthState(data.session ? "ready" : "login");
-    });
+    try {
+      const saved = localStorage.getItem(TOKEN_KEY);
+      const savedRefresh = localStorage.getItem(REFRESH_KEY);
+      if (saved) {
+        setToken(saved);
+        setAuthState("ready");
+        return;
+      }
+      if (savedRefresh) {
+        // Access token expired — try to renew it with the refresh token.
+        fetch("/api/auth", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: savedRefresh }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.ok) {
+              localStorage.setItem(TOKEN_KEY, data.accessToken);
+              if (data.refreshToken) {
+                localStorage.setItem(REFRESH_KEY, data.refreshToken);
+              }
+              setToken(data.accessToken);
+              setAuthState("ready");
+            } else {
+              localStorage.removeItem(REFRESH_KEY);
+              setAuthState("login");
+            }
+          })
+          .catch(() => setAuthState("login"));
+        return;
+      }
+    } catch {
+      // localStorage unavailable — just show the login form
+    }
+    setAuthState("login");
   }, []);
 
-  // --- load the full list -----------------------------------------------------
+  // Called by LoginForm with fresh tokens
+  function handleLogin({ accessToken, refreshToken }) {
+    try {
+      localStorage.setItem(TOKEN_KEY, accessToken);
+      localStorage.setItem(REFRESH_KEY, refreshToken);
+    } catch {
+      // private mode — login still works for this page view
+    }
+    setToken(accessToken);
+    setAuthState("ready");
+  }
+
+  // --- auth header helper ---------------------------------------------------
+  function authHeaders() {
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  // --- load the full list ----------------------------------------------------
   const loadProducts = useCallback(async () => {
     setLoadError(false);
     try {
-      const res = await fetch("/api/products?admin=1");
+      const res = await fetch("/api/products?admin=1", { headers: authHeaders() });
       if (res.status === 401) {
-        // session expired — back to login
+        // session expired — forget it, back to login
+        try {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(REFRESH_KEY);
+        } catch {}
+        setToken(null);
         setAuthState("login");
         return;
       }
@@ -65,27 +123,19 @@ export default function AdminPage() {
     } catch {
       setLoadError(true);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   useEffect(() => {
-    if (authState === "ready") loadProducts();
-  }, [authState, loadProducts]);
-
-  // --- the staff session token, attached to every write ------------------------
-  // getSession() is async in current supabase-js, so the helpers below
-  // await it. The token proves "a staff member is signed in" to the API.
-  async function authHeaders() {
-    const { data } = await supabase.auth.getSession();
-    const token = data?.session?.access_token;
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }
+    if (authState === "ready" && token) loadProducts();
+  }, [authState, token, loadProducts]);
 
   // --- create / update ----------------------------------------------------------
   async function handleSave(payload) {
     const isUpdate = editing?.mode === "edit" && editing.product?.id;
     const res = await fetch("/api/products", {
       method: isUpdate ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify(isUpdate ? { ...payload, id: editing.product.id } : payload),
     });
     if (!res.ok) {
@@ -101,17 +151,17 @@ export default function AdminPage() {
     const id = deleting?.product?.id;
     setDeleting(null); // close the dialog immediately
     if (!id) return;
-    await fetch(`/api/products?id=${id}`, {
-      method: "DELETE",
-      headers: await authHeaders(),
-    });
+    await fetch(`/api/products?id=${id}`, { method: "DELETE", headers: authHeaders() });
     await loadProducts();
   }
 
   // --- logout --------------------------------------------------------------------
   async function handleLogout() {
-    await supabase.auth.signOut();
-    await fetch("/api/auth", { method: "DELETE" }).catch(() => {});
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(REFRESH_KEY);
+    } catch {}
+    setToken(null);
     setProducts([]);
     setAuthState("login");
   }
@@ -142,7 +192,7 @@ export default function AdminPage() {
   }
 
   if (authState === "login") {
-    return <LoginForm onSuccess={() => setAuthState("ready")} />;
+    return <LoginForm onLogin={handleLogin} />;
   }
 
   return (

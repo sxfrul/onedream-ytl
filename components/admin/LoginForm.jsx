@@ -3,24 +3,28 @@
 // ==========================================================================
 // Staff login form — one shared email + password (created in Supabase).
 // --------------------------------------------------------------------------
-// We call supabase.auth.signInWithPassword DIRECTLY here. That single call
-// verifies the password with Supabase AND stores the session in the
-// browser in one atomic step — no race between "tokens arrive" and
-// "session saved". The /api/auth route remains for logout/session checks;
-// writes go through /api/products which re-verifies the token server-side.
+// FLOW (deliberately simple and robust):
+//   1. The form POSTs to our own /api/auth route (same-origin, so no CORS
+//      or third-party blockers can interfere).
+//   2. The route checks the password with Supabase and returns the
+//      session tokens.
+//   3. The tokens are passed up to the admin page, which keeps them in
+//      React state for the browser session AND saves them to localStorage
+//      so staff stay logged in. Every /api/products call sends the token
+//      in the Authorization header explicitly — the page never depends on
+//      the Supabase client having restored its own session.
 // ==========================================================================
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 
-export default function LoginForm({ onSuccess }) {
+export default function LoginForm({ onLogin }) {
   const { t } = useLanguage();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null); // "invalid-login" | "not-configured" | null
+  const [error, setError] = useState(null); // raw message or known key
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -28,32 +32,39 @@ export default function LoginForm({ onSuccess }) {
     setError(null);
 
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
       });
+      const data = await res.json();
 
-      if (signInError) {
-        // Show the raw error text while debugging the login; the friendly
-        // message is used for the two known cases.
-        setError(signInError.message || "invalid-login");
+      if (!res.ok) {
+        setError(data.error || "invalid-login");
         return;
       }
 
-      if (!data.session) {
-        // Staff account exists but isn't confirmed in Supabase yet.
-        setError("not-confirmed");
-        return;
-      }
-
-      onSuccess();
+      // Hand the tokens to the admin page — it stores + uses them itself.
+      onLogin({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        email: data.email,
+      });
     } catch (err) {
-      // Network/unknown errors: show what actually happened instead of a
-      // generic message, so problems are diagnosable.
-      setError(err?.message || "invalid-login");
+      // Show the real error (e.g. network blocked) instead of hiding it.
+      setError(err?.message || "network-error");
     } finally {
       setBusy(false);
     }
+  }
+
+  // Turn known error keys into friendly text; unknown ones show verbatim
+  // so login problems are always diagnosable.
+  function errorText() {
+    if (error === "invalid-login") return t.admin.invalidLogin;
+    if (error === "not-configured") return t.admin.notConfigured;
+    if (error === "network-error") return t.admin.invalidLogin;
+    return `Login error: ${error}`;
   }
 
   return (
@@ -64,15 +75,7 @@ export default function LoginForm({ onSuccess }) {
 
         {error && (
           <p className="admin-login__alert" role="alert">
-            {/* Known errors get friendly text; unknown ones show verbatim
-                so any login problem is diagnosable at a glance. */}
-            {error === "invalid-login"
-              ? t.admin.invalidLogin
-              : error === "not-confirmed"
-                ? t.admin.notConfirmed
-                : error === "not-configured"
-                  ? t.admin.notConfigured
-                  : `Login error: ${error}`}
+            {errorText()}
           </p>
         )}
 

@@ -74,6 +74,32 @@ export async function POST(request) {
   });
 }
 
+// PUT — renew an expired session using a refresh token
+// (the admin page calls this on load when the access token is missing)
+export async function PUT(request) {
+  if (!isSupabaseConfigured) {
+    return Response.json({ error: "supabase-not-configured" }, { status: 503 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const refreshToken = body?.refreshToken;
+  if (!refreshToken) {
+    return Response.json({ error: "missing-refresh-token" }, { status: 400 });
+  }
+
+  // Exchange the refresh token for a fresh access token.
+  const { data, error } = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+  if (error || !data?.session) {
+    return Response.json({ error: "refresh-failed" }, { status: 401 });
+  }
+
+  return Response.json({
+    ok: true,
+    accessToken: data.session.access_token,
+    refreshToken: data.session.refresh_token,
+  });
+}
+
 // DELETE — log out
 export async function DELETE() {
   await supabase.auth.signOut();
