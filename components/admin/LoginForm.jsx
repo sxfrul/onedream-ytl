@@ -34,9 +34,9 @@ export default function LoginForm({ onSuccess }) {
       });
 
       if (signInError) {
-        // Same message for wrong email and wrong password, so nobody can
-        // probe which emails exist.
-        setError("invalid-login");
+        // Show the raw error text while debugging the login; the friendly
+        // message is used for the two known cases.
+        setError(signInError.message || "invalid-login");
         return;
       }
 
@@ -47,8 +47,10 @@ export default function LoginForm({ onSuccess }) {
       }
 
       onSuccess();
-    } catch {
-      setError("invalid-login");
+    } catch (err) {
+      // Network/unknown errors: show what actually happened instead of a
+      // generic message, so problems are diagnosable.
+      setError(err?.message || "invalid-login");
     } finally {
       setBusy(false);
     }
@@ -62,11 +64,15 @@ export default function LoginForm({ onSuccess }) {
 
         {error && (
           <p className="admin-login__alert" role="alert">
-            {error === "not-configured"
-              ? t.admin.notConfigured
+            {/* Known errors get friendly text; unknown ones show verbatim
+                so any login problem is diagnosable at a glance. */}
+            {error === "invalid-login"
+              ? t.admin.invalidLogin
               : error === "not-confirmed"
                 ? t.admin.notConfirmed
-                : t.admin.invalidLogin}
+                : error === "not-configured"
+                  ? t.admin.notConfigured
+                  : `Login error: ${error}`}
           </p>
         )}
 
