@@ -18,7 +18,11 @@ create table if not exists public.products (
   brand           text        not null default '',       -- e.g. "Beauteeq Pick"
   category        text        not null,                  -- makeup | skincare | fragrance | shoes | bags
   price           numeric     not null check (price >= 0),
-  discount_percent int        not null default 0 check (discount_percent between 0 and 100),
+  -- Discounts are stored as a percentage (0 = no discount) and support
+  -- decimals, so a RM4.00 product can be priced at RM3.99 (0.25% off).
+  -- Staff don't type percentages though — the admin form asks for the
+  -- sale price directly and converts it for them.
+  discount_percent numeric     not null default 0 check (discount_percent between 0 and 100),
   stock_qty       int         not null default 0 check (stock_qty >= 0),
   image_url       text        not null default '',       -- path in the storage bucket
   alt_en          text        not null default '',       -- screen-reader text (English)

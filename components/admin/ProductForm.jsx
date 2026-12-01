@@ -5,12 +5,19 @@
 // `initial` is null when adding, or the product row when editing.
 // All fields have live validation + a live "customers pay" price preview
 // so staff never need a calculator for discounts.
+//
+// PRICING (how staff think about it):
+//   "Price (RM)"  = the normal price, e.g. 4.00
+//   "Sale price (RM)" = what customers pay during a discount, e.g. 3.99
+//   Leave sale price empty (or equal to price) = no discount.
+// The form converts the sale price into a discount percentage for the
+// database, so tiny discounts like RM4.00 → RM3.99 work fine.
 // ==========================================================================
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLanguage, format } from "@/lib/i18n";
-import { CATEGORY_IDS, salePrice, uploadProductImage } from "@/lib/products";
+import { CATEGORY_IDS, salePrice, percentForSalePrice, uploadProductImage } from "@/lib/products";
 
 // Start from a blank product (editing overrides these values).
 function blankProduct() {
@@ -20,7 +27,7 @@ function blankProduct() {
     brand: "",
     category: "makeup",
     price: "",
-    discount_percent: "",
+    salePriceInput: "", // what staff type: the price customers pay
     stock_qty: "",
     image_url: "",
     alt_en: "",
@@ -32,15 +39,17 @@ function blankProduct() {
 
 export default function ProductForm({ initial, onSave, onCancel }) {
   const { t, language } = useLanguage();
-
   const [fields, setFields] = useState(() => {
     if (!initial) return blankProduct();
-    // Editing: copy the row, turning numbers into strings for the inputs
+    // Editing: pre-fill the sale price from the saved discount, if any.
+    const savedPrice = Number(initial.price);
+    const savedDiscount = Number(initial.discount_percent) || 0;
+    const currentSale = savedDiscount > 0 ? salePrice(savedPrice, savedDiscount) : null;
     return {
       ...blankProduct(),
       ...initial,
       price: String(initial.price ?? ""),
-      discount_percent: String(initial.discount_percent ?? ""),
+      salePriceInput: currentSale ? currentSale.toFixed(2) : "",
       stock_qty: String(initial.stock_qty ?? ""),
     };
   });
@@ -54,13 +63,25 @@ export default function ProductForm({ initial, onSave, onCancel }) {
     setFields((f) => ({ ...f, [key]: value }));
   }
 
-  // Live preview of the discounted price (blank until a price is typed)
+  // The discount percentage implied by what staff typed (for the payload).
+  const discount = useMemo(() => {
+    const price = Number(fields.price);
+    const sale = Number(fields.salePriceInput);
+    if (!fields.price || !fields.salePriceInput) return 0;
+    return percentForSalePrice(price, sale);
+  }, [fields.price, fields.salePriceInput]);
+
+  // Live preview: "Customers pay RM3.99 (0.25% off)" — blank without a price
   const pricePreview = useMemo(() => {
     const price = Number(fields.price);
+    const sale = Number(fields.salePriceInput);
     if (!fields.price || Number.isNaN(price)) return null;
-    const afterDiscount = salePrice(price, Number(fields.discount_percent) || 0);
-    return format(t.admin.pricePreview, { price: `RM${afterDiscount.toFixed(2)}` });
-  }, [fields.price, fields.discount_percent, t]);
+    const pay = fields.salePriceInput && !Number.isNaN(sale) && sale > 0 && sale < price
+      ? sale
+      : price;
+    const off = discount > 0 ? ` (${discount}% off)` : "";
+    return format(t.admin.pricePreview, { price: `RM${pay.toFixed(2)}` }) + off;
+  }, [fields.price, fields.salePriceInput, discount, t]);
 
   // Upload a photo chosen on the phone/computer
   async function handleFile(e) {
@@ -88,18 +109,23 @@ export default function ProductForm({ initial, onSave, onCancel }) {
     if (fields.price === "" || Number.isNaN(price) || price < 0) {
       return setError(t.admin.errPrice);
     }
+    const sale = fields.salePriceInput === "" ? price : Number(fields.salePriceInput);
+    if (Number.isNaN(sale) || sale <= 0 || sale > price) {
+      return setError(t.admin.errSalePrice);
+    }
     const stock = Number(fields.stock_qty);
     if (fields.stock_qty === "" || Number.isNaN(stock) || stock < 0) {
       return setError(t.admin.errStock);
     }
 
     // The payload matches the API route's whitelist exactly.
+    // discount_percent is derived from the sale price staff typed.
     const payload = {
       name: fields.name.trim(),
       brand: fields.brand.trim(),
       category: fields.category,
       price,
-      discount_percent: Math.min(100, Math.max(0, Number(fields.discount_percent) || 0)),
+      discount_percent: percentForSalePrice(price, sale),
       stock_qty: Math.max(0, Math.round(stock)),
       image_url: fields.image_url.trim(),
       alt_en: fields.alt_en.trim() || fields.name.trim(),
@@ -152,14 +178,15 @@ export default function ProductForm({ initial, onSave, onCancel }) {
             </select>
           </div>
 
-          {/* price + discount, with the live preview under them */}
+          {/* price + sale price, with the live preview under them */}
           <div className="admin-form__field">
             <label htmlFor="pf-price">{t.admin.fieldPrice} *</label>
             <input id="pf-price" type="number" min="0" step="0.01" inputMode="decimal" value={fields.price} onChange={(e) => set("price", e.target.value)} required />
           </div>
           <div className="admin-form__field">
-            <label htmlFor="pf-discount">{t.admin.fieldDiscount}</label>
-            <input id="pf-discount" type="number" min="0" max="100" step="1" inputMode="numeric" value={fields.discount_percent} onChange={(e) => set("discount_percent", e.target.value)} />
+            <label htmlFor="pf-sale">{t.admin.fieldSalePrice}</label>
+            <input id="pf-sale" type="number" min="0" step="0.01" inputMode="decimal" value={fields.salePriceInput} onChange={(e) => set("salePriceInput", e.target.value)} placeholder="—" />
+            <p className="admin-form__hint">{t.admin.fieldSalePriceHint}</p>
             {pricePreview && <p className="admin-form__preview">{pricePreview}</p>}
           </div>
 
