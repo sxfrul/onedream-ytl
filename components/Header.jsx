@@ -29,14 +29,14 @@ export default function Header() {
 
   const waLink = whatsappLink(shopInfo.whatsappGreeting[language]);
 
-  // The links in the nav. `href` points at sections on the landing page
-  // for now; later each becomes its own catalogue page (/makeup, ...).
+  // Navigation links — each goes to its live catalogue page.
+  // Promotions still scrolls to the landing page section (no page yet).
   const navItems = [
-    { label: t.header.navMakeup, href: "#categories" },
-    { label: t.header.navSkincare, href: "#categories" },
-    { label: t.header.navShoes, href: "#categories" },
-    { label: t.header.navBags, href: "#categories" },
-    { label: t.header.navPromotions, href: "#promotions" },
+    { label: t.header.navMakeup, href: "/makeup" },
+    { label: t.header.navSkincare, href: "/skincare" },
+    { label: t.header.navShoes, href: "/shoes" },
+    { label: t.header.navBags, href: "/bags" },
+    { label: t.header.navPromotions, href: "/#promotions" },
   ];
 
   return (

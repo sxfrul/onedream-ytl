@@ -6,6 +6,7 @@
 // ==========================================================================
 
 import Image from "next/image";
+import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { categories } from "@/data/categories";
 
@@ -22,9 +23,9 @@ export default function CategoryTiles() {
 
         <div className="categories__grid">
           {categories.map((cat) => (
-            <a
+            <Link
               key={cat.id}
-              href={cat.href}
+              href={`/${cat.id}`}
               // Makeup gets the "featured" class → bigger tile
               className={`category-tile ${cat.featured ? "category-tile--featured" : ""}`}
             >
@@ -48,7 +49,7 @@ export default function CategoryTiles() {
                   →
                 </span>
               </span>
-            </a>
+            </Link>
           ))}
         </div>
       </div>
