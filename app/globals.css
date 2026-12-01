@@ -1447,6 +1447,76 @@ button:focus-visible {
   }
 }
 
+/* ===== Search page (/search) ============================================== */
+
+/* The big search input + button row */
+.search-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin: 0 auto 2rem;
+}
+
+.search-bar__input {
+  width: 100%;
+  padding: 0.85rem 1.1rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--color-cocoa);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-rose-soft);
+  border-radius: var(--radius-pill);
+}
+
+.search-bar__input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* "12 products found" line under the bar */
+.search-results-count {
+  text-align: center;
+  font-size: var(--fs-small);
+  letter-spacing: 0.06em;
+  color: var(--color-rose-gold);
+  margin-bottom: 1.25rem;
+}
+
+/* Category suggestions shown when there's nothing to show yet */
+.search-suggestions {
+  text-align: center;
+  margin-top: 2rem;
+  padding: 1.5rem 1rem;
+  background-color: var(--color-sand);
+  border-radius: var(--radius);
+}
+
+.search-suggestions__title {
+  font-size: var(--fs-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-cocoa);
+  opacity: 0.75;
+  margin-bottom: 1rem;
+}
+
+.search-suggestions__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* Search row inside the phone menu */
+.mobile-menu__search {
+  padding: 0.75rem 1.25rem 0;
+}
+
+.mobile-menu__search-btn {
+  width: 100%;
+}
+
 /* WhatsApp button appears in the header once there is room (≥30rem)      */
 @media (min-width: 30rem) {
   .header__whatsapp {

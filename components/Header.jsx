@@ -9,6 +9,7 @@
 // ==========================================================================
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/lib/i18n";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
 import { categories } from "@/data/categories";
@@ -27,6 +28,7 @@ const icons = {
 export default function Header() {
   const { t, language, setLanguage } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const router = useRouter();
 
   const waLink = whatsappLink(shopInfo.whatsappGreeting[language]);
 
@@ -61,13 +63,13 @@ export default function Header() {
         </nav>
 
         <div className="header__actions">
-          {/* Search — opens a real search page in a later step. For now it
-              simply focuses and shows the placeholder meaningfully. */}
+          {/* Search — goes to the /search page */}
           <button
             type="button"
             className="icon-btn"
             aria-label={t.header.search}
             title={t.header.search}
+            onClick={() => router.push("/search")}
           >
             {icons.search}
           </button>
@@ -129,6 +131,20 @@ export default function Header() {
         id="mobile-menu"
         className={`mobile-menu ${menuOpen ? "mobile-menu--open" : ""}`}
       >
+        {/* Search row on phones — a big target instead of the small icon */}
+        <div className="mobile-menu__search">
+          <button
+            type="button"
+            className="btn btn--outline mobile-menu__search-btn"
+            onClick={() => {
+              setMenuOpen(false);
+              router.push("/search");
+            }}
+          >
+            {t.header.search}
+          </button>
+        </div>
+
         <nav aria-label="Mobile navigation">
           <ul className="mobile-menu__list">
             {navItems.map((item) => (
