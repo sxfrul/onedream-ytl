@@ -1517,6 +1517,163 @@ button:focus-visible {
   width: 100%;
 }
 
+/* ===== Try-on page (/tryon) ================================================ */
+
+.tryon {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.tryon__intro {
+  text-align: center;
+  color: rgba(61, 43, 36, 0.8);
+  margin-bottom: 0.5rem;
+}
+
+.tryon__privacy {
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(61, 43, 36, 0.6);
+  margin-bottom: 1.25rem;
+}
+
+/* The camera stage: video + canvas stacked, rounded like a mirror */
+.tryon__stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background-color: var(--color-cocoa);
+  box-shadow: 0 4px 20px rgba(61, 43, 36, 0.18);
+}
+
+.tryon__video,
+.tryon__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tryon__video {
+  /* mirrored feel handled in canvas drawing; video itself hidden once live
+     so the canvas (which contains video + lips) is the single source */
+  visibility: hidden;
+}
+
+.tryon__canvas {
+  z-index: 1;
+}
+
+/* Overlay messages before/while the camera starts */
+.tryon__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 1.5rem;
+  background-color: rgba(61, 43, 36, 0.55);
+  color: var(--color-white);
+}
+
+.tryon__overlay .btn {
+  background-color: var(--color-rose-gold);
+  color: var(--color-white);
+}
+
+.tryon__hint {
+  font-size: var(--fs-small);
+}
+
+/* Small floating notice while live (e.g. "looking for your face…") */
+.tryon__notice {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  background-color: rgba(61, 43, 36, 0.75);
+  color: var(--color-white);
+  font-size: 0.8rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.tryon__error {
+  margin-top: 1rem;
+}
+
+.tryon__controls {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+/* Shade picker */
+.tryon__shades {
+  text-align: center;
+  margin-top: 1.75rem;
+}
+
+.tryon__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.tryon__swatch {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 3px solid var(--color-white);
+  box-shadow: 0 2px 8px rgba(61, 43, 36, 0.25);
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.tryon__swatch:hover {
+  transform: scale(1.1);
+}
+
+.tryon__swatch--active {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 3px var(--color-rose-gold), 0 4px 12px rgba(61, 43, 36, 0.3);
+}
+
+.tryon__shade-name {
+  margin-top: 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.tryon__ask {
+  margin-top: 1.1rem;
+}
+
+/* Try-on CTA button under the category grid (landing page) */
+.tryon-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+/* "More in-store" hint under the category grid */
+.categories__more {
+  text-align: center;
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.7);
+  max-width: 34rem;
+  margin: 1.25rem auto 0;
+}
+
 /* WhatsApp button appears in the header once there is room (≥30rem)      */
 @media (min-width: 30rem) {
   .header__whatsapp {

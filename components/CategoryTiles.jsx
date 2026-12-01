@@ -56,6 +56,16 @@ export default function CategoryTiles() {
             </Link>
           ))}
         </div>
+
+        {/* Try-on CTA — the fun feature; sits right under the categories */}
+        <div className="tryon-cta">
+          <Link href="/tryon" className="btn btn--outline">
+            💄 {t.tryon.ctaShort}
+          </Link>
+        </div>
+
+        {/* Hint: there's more at the physical shop than the site shows yet */}
+        <p className="categories__more">{t.categories.moreInStore}</p>
       </div>
     </section>
   );
