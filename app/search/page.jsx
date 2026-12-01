@@ -39,9 +39,23 @@ function SearchContent() {
   const searchParams = useSearchParams();
 
   // The query from the URL (first load), then whatever the user types
-  const [input, setInput] = useState(searchParams.get("q") || "");
-  // The query actually being searched (updates 300ms after typing stops)
-  const [debounced, setDebounced] = useState(searchParams.get("q") || "");
+  const urlQuery = searchParams.get("q") || "";
+  const [input, setInput] = useState(urlQuery);
+  // The query actually being searched (updates 300ms after typing stops).
+  // NOTE: also seeded from the URL — this is what makes shared links like
+  // /search?q=lipstick work: the page opens straight into results.
+  const [debounced, setDebounced] = useState(urlQuery);
+
+  // If the URL changes externally (back button, shared link opened while
+  // the page is already mounted), sync the input + search from it.
+  useEffect(() => {
+    const q = searchParams.get("q") || "";
+    if (q !== debounced) {
+      setInput(q);
+      setDebounced(q);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const [products, setProducts] = useState([]);
   const [state, setState] = useState("idle"); // idle | loading | ready
