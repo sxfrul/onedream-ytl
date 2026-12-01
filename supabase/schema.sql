@@ -132,3 +132,14 @@ create view public.v_best_sellers as
   from public.products
   where is_active = true and best_seller = true and stock_qty > 0
   order by created_at desc;
+
+-- ---------------------------------------------------------------------------
+-- 5. PRIVILEGES — required for the REST API to see the table.
+--    Supabase creates these automatically via the Table Editor, but raw
+--    SQL tables need them granted manually (see fix-grants.sql).
+--    (Included here so a fresh setup works in one paste.)
+-- ---------------------------------------------------------------------------
+grant select on public.products to anon;
+grant select, insert, update, delete on public.products to authenticated;
+grant execute on function public.effective_price(numeric, int) to anon, authenticated;
+grant usage, select on sequence public.products_id_seq to anon, authenticated;
