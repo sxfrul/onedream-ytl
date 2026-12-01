@@ -1,11 +1,12 @@
 # Beauteeq by Sarah — website
 
-A premium, mobile-first landing page for a Malaysian beauty boutique
-(makeup, skincare, shoes and bags), with English / Bahasa Melayu support.
+A premium, mobile-first site for a Malaysian beauty boutique (makeup,
+skincare, shoes and bags), with English / Bahasa Melayu support, a public
+product catalogue, and a staff admin page for managing stock.
 
 Built with **Next.js** (App Router, plain JavaScript + JSX) and **no other
-frameworks** — one commented CSS file, hand-written components. Deployed
-free on Vercel.
+frameworks** — one commented CSS file, hand-written components. Products
+live in a free **Supabase** database. Deployed free on Vercel.
 
 ## Run it locally
 
@@ -15,6 +16,19 @@ npm run dev     # start the dev site
 ```
 
 Open <http://localhost:3000>. Saved edits appear automatically.
+
+**Before staff can save products**, the database needs a one-time setup
+(~10 min, team lead only): follow [`SUPABASE-SETUP.md`](SUPABASE-SETUP.md).
+Until then the site shows sample products, so it never looks broken.
+
+## Key pages
+
+| Page | What it is |
+| --- | --- |
+| `/` | Landing page (hero, categories, promotions, best sellers) |
+| `/makeup` … `/bags` | Public catalogue — live stock, prices, discounts |
+| `/admin` | Staff page — login once, then add/edit/delete products |
+| product tap | Enlarged view with an **order via WhatsApp** button |
 
 ## Project map — where to change things
 
@@ -28,6 +42,7 @@ Open <http://localhost:3000>. Saved edits appear automatically.
 | **Promotions (staff!)**                  | `data/promotions.js` + text in `lib/i18n/en.js`/`bm.js` |
 | Best-seller products                     | `data/featuredProducts.js`              |
 | Placeholder images → real photos         | see `public/images/README.md`           |
+| The products database / staff login      | see `SUPABASE-SETUP.md`                 |
 
 ## Adding text in both languages
 
@@ -39,19 +54,18 @@ Never type visible words directly in a component. Add a key to
 
 1. Push this repo to GitHub.
 2. Go to [vercel.com/new](https://vercel.com/new), import the repo.
-3. Click Deploy — Vercel gives a free `https://….vercel.app` link.
+3. Add the two Supabase values as Environment Variables (see
+   SUPABASE-SETUP.md step 6), then click Deploy — Vercel gives a free
+   `https://….vercel.app` link.
 
-No environment variables are needed for the landing page. When the payment
-step arrives, keys go in `.env.local` (copy from `.env.local.example`),
-which is git-ignored — never commit secrets.
+`.env.local` stays on your laptop only — never commit it.
 
 ## Roadmap (not built yet, by design)
 
-- Product catalogue pages (`/makeup`, `/skincare`, …)
 - Cart + checkout
 - Online payment via a Malaysian gateway in test mode
-- Admin page for staff to edit promotions (the data shape in
-  `data/promotions.js` is already designed for this)
+- Admin editing of promotions + hero slides (same pattern as products:
+  move the data files into database tables)
 
 ## Regenerating placeholder images
 
