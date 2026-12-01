@@ -31,9 +31,8 @@ export const shopInfo = {
   // (e.g. "10:00 AM – 8:00 PM" or "selepas solat Jumaat").
   // The day labels themselves are translated in lib/i18n/en.js + bm.js.
   openingHours: [
-    { daysKey: "monThu", time: "10:00 AM – 8:00 PM" },
-    { daysKey: "friSat", time: "10:00 AM – 9:00 PM" },
-    { daysKey: "sunday", time: "12:00 PM – 6:00 PM" },
+    { daysKey: "monSat", time: "9:30 AM – 6:30 PM" },
+    { daysKey: "sunday", time: "9:30 AM – 5:00 PM" },
   ],
 
   // Social media links — replace "#" with the real profile URLs.
