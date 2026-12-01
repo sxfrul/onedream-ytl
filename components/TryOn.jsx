@@ -241,9 +241,6 @@ export default function TryOn() {
         {phase === "idle" && (
           <div className="tryon__overlay">
             <p className="tryon__hint">{t.tryon.cameraHint}</p>
-            <button className="btn btn--primary" type="button" onClick={handleStart}>
-              {t.tryon.startCamera}
-            </button>
           </div>
         )}
 
