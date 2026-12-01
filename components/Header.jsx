@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
+import { categories } from "@/data/categories";
 
 // One inline SVG icon (kept tiny so there are no icon-library dependencies).
 // `aria-hidden` because each button already has a text label.
@@ -29,13 +30,12 @@ export default function Header() {
 
   const waLink = whatsappLink(shopInfo.whatsappGreeting[language]);
 
-  // Navigation links — each goes to its live catalogue page.
-  // Promotions still scrolls to the landing page section (no page yet).
+  // Navigation links — one per visible category, then Promotions.
+  // Hidden categories (e.g. Shoes for now) are skipped automatically.
   const navItems = [
-    { label: t.header.navMakeup, href: "/makeup" },
-    { label: t.header.navSkincare, href: "/skincare" },
-    { label: t.header.navShoes, href: "/shoes" },
-    { label: t.header.navBags, href: "/bags" },
+    ...categories
+      .filter((c) => c.visible !== false)
+      .map((c) => ({ label: t.categories[c.nameKey], href: `/${c.id}` })),
     { label: t.header.navPromotions, href: "/#promotions" },
   ];
 

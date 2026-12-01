@@ -10,6 +10,10 @@ import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { categories } from "@/data/categories";
 
+// Categories hidden via `visible: false` in the data file are skipped here,
+// so the grid re-flows automatically (e.g. Shoes until stock data is ready).
+const visibleCategories = categories.filter((c) => c.visible !== false);
+
 export default function CategoryTiles() {
   const { t, language } = useLanguage();
 
@@ -22,7 +26,7 @@ export default function CategoryTiles() {
         </div>
 
         <div className="categories__grid">
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <Link
               key={cat.id}
               href={`/${cat.id}`}
