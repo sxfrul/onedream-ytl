@@ -72,10 +72,12 @@ export default function AdminPage() {
   }, [authState, loadProducts]);
 
   // --- the staff session token, attached to every write ------------------------
-  function authHeaders() {
-    const token = supabase.auth.session?.()?.access_token;
-    if (!token) return {};
-    return { Authorization: `Bearer ${token}` };
+  // getSession() is async in current supabase-js, so the helpers below
+  // await it. The token proves "a staff member is signed in" to the API.
+  async function authHeaders() {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
   // --- create / update ----------------------------------------------------------
@@ -83,7 +85,7 @@ export default function AdminPage() {
     const isUpdate = editing?.mode === "edit" && editing.product?.id;
     const res = await fetch("/api/products", {
       method: isUpdate ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
+      headers: { "Content-Type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify(isUpdate ? { ...payload, id: editing.product.id } : payload),
     });
     if (!res.ok) {
@@ -99,7 +101,10 @@ export default function AdminPage() {
     const id = deleting?.product?.id;
     setDeleting(null); // close the dialog immediately
     if (!id) return;
-    await fetch(`/api/products?id=${id}`, { method: "DELETE", headers: authHeaders() });
+    await fetch(`/api/products?id=${id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
     await loadProducts();
   }
 

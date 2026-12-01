@@ -11,27 +11,39 @@
 // security rules). Only writes and the full admin list pass through here,
 // and each one re-checks that a staff member is signed in.
 //
-// The browser sends the session token (from login) in the Authorization
-// header; we replay it to Supabase so the database sees "a signed-in user
-// is making this request" and allows the write.
+// HOW THE STAFF CHECK WORKS: the browser sends the session token (from
+// login) in the "Authorization: Bearer ..." header. We verify it with
+// Supabase, then create a one-off client that carries the staff session —
+// so the database's "authenticated" rules accept the write.
 // ==========================================================================
 
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
-// --- helper: turn the request into a Supabase client with the caller's
-// --- session, or null if nobody (valid) is signed in.
-function staffClient(request) {
+// --- helper: verify the caller's token and build a Supabase client that
+// --- acts as that staff member. Returns { client } or { error }.
+async function staffClient(request) {
+  if (!isSupabaseConfigured) return { error: "supabase-not-configured" };
+
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-
-  if (!isSupabaseConfigured) return { error: "supabase-not-configured" };
   if (!token) return { error: "not-logged-in" };
 
-  // Verify the token and check it belongs to a real user
-  const { data, error } = supabase.auth.getUser(token);
-  if (error || !data.user) return { error: "not-logged-in" };
+  // Verify the token actually belongs to a real, signed-in user.
+  const { data, error } = await createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ).auth.getUser(token);
+  if (error || !data?.user) return { error: "not-logged-in" };
 
-  return { user: data.user };
+  // A fresh client with global Authorization headers: every query it runs
+  // is treated as this staff member by the database rules.
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    { global: { headers: { Authorization: `Bearer ${token}` } } }
+  );
+  return { client };
 }
 
 // --- whitelist of fields the admin form may write --------------------------
@@ -89,12 +101,12 @@ export async function GET(request) {
     return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const auth = staffClient(request);
+  const auth = await staffClient(request);
   if (auth.error) {
     return Response.json({ error: auth.error }, { status: 401 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await auth.client
     .from("products")
     .select("*")
     .order("created_at", { ascending: false });
@@ -109,7 +121,7 @@ export async function GET(request) {
 // POST — create a product
 // ---------------------------------------------------------------------------
 export async function POST(request) {
-  const auth = staffClient(request);
+  const auth = await staffClient(request);
   if (auth.error) {
     return Response.json({ error: auth.error }, { status: 401 });
   }
@@ -121,9 +133,8 @@ export async function POST(request) {
   const invalid = validate(fields);
   if (invalid) return Response.json({ error: invalid }, { status: 400 });
 
-  // Writes must carry the staff session so the database rules accept them.
-  const token = request.headers.get("authorization").slice(7);
-  const { data, error } = await supabase
+  // auth.client carries the staff session, so the database rules accept it.
+  const { data, error } = await auth.client
     .from("products")
     .insert(fields)
     .select()
@@ -139,7 +150,7 @@ export async function POST(request) {
 // PUT — update one product ({ id, ...fields })
 // ---------------------------------------------------------------------------
 export async function PUT(request) {
-  const auth = staffClient(request);
+  const auth = await staffClient(request);
   if (auth.error) {
     return Response.json({ error: auth.error }, { status: 401 });
   }
@@ -153,7 +164,7 @@ export async function PUT(request) {
   const invalid = validate(fields);
   if (invalid) return Response.json({ error: invalid }, { status: 400 });
 
-  const { data, error } = await supabase
+  const { data, error } = await auth.client
     .from("products")
     .update(fields)
     .eq("id", id)
@@ -170,7 +181,7 @@ export async function PUT(request) {
 // DELETE — remove one product (?id=123)
 // ---------------------------------------------------------------------------
 export async function DELETE(request) {
-  const auth = staffClient(request);
+  const auth = await staffClient(request);
   if (auth.error) {
     return Response.json({ error: auth.error }, { status: 401 });
   }
@@ -178,7 +189,7 @@ export async function DELETE(request) {
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (!id) return Response.json({ error: "missing-id" }, { status: 400 });
 
-  const { error } = await supabase.from("products").delete().eq("id", id);
+  const { error } = await auth.client.from("products").delete().eq("id", id);
   if (error) {
     return Response.json({ error: "db-error", message: error.message }, { status: 500 });
   }
