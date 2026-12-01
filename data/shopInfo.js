@@ -12,7 +12,7 @@ export const shopInfo = {
   // WhatsApp number in international format WITHOUT "+" or spaces.
   // Example: Malaysian number 012-345 6789 becomes "60123456789".
   // Replace this placeholder with Sarah's real number.
-  whatsappNumber: "60123456789",
+  whatsappNumber: "60128593363",
 
   // Pre-filled text when someone taps "WhatsApp us" (feels more personal).
   whatsappGreeting: {
@@ -22,9 +22,9 @@ export const shopInfo = {
 
   // Physical shop address (shown in the footer).
   addressLines: [
-    "No. 12, Jalan Mawar 3",
-    "Taman Bunga Raya",
-    "47100 Selangor, Malaysia",
+    "Lot 7-8, Ground Floor, Plaza Simanggang",
+    "95000 Sri Aman, Sarawak",
+    "Malaysia",
   ],
 
   // Opening hours. Times are plain text so staff can write anything
@@ -38,8 +38,8 @@ export const shopInfo = {
 
   // Social media links — replace "#" with the real profile URLs.
   social: [
+    { name: "Facebook", url: "https://web.facebook.com/beauteeqbysarah/", icon: "facebook" },
     { name: "Instagram", url: "#", icon: "instagram" },
-    { name: "Facebook", url: "#", icon: "facebook" },
     { name: "TikTok", url: "#", icon: "tiktok" },
   ],
 };
