@@ -2,8 +2,12 @@
 
 // ==========================================================================
 // Staff login form — one shared email + password (created in Supabase).
-// On success the session tokens are stored by Supabase's client, so every
-// later /api/products call is automatically recognised as staff.
+// --------------------------------------------------------------------------
+// We call supabase.auth.signInWithPassword DIRECTLY here. That single call
+// verifies the password with Supabase AND stores the session in the
+// browser in one atomic step — no race between "tokens arrive" and
+// "session saved". The /api/auth route remains for logout/session checks;
+// writes go through /api/products which re-verifies the token server-side.
 // ==========================================================================
 
 import { useState } from "react";
@@ -24,29 +28,24 @@ export default function LoginForm({ onSuccess }) {
     setError(null);
 
     try {
-      // Ask our own /api/auth route to verify the password with Supabase.
-      const res = await fetch("/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
-      const data = await res.json();
 
-      if (!res.ok) {
-        setError(data.error || "invalid-login");
-        return;
-      }
-
-      // Sign the browser in with the tokens Supabase issued — from here on,
-      // supabase-js attaches the staff session to every request.
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: data.accessToken,
-        refresh_token: data.refreshToken,
-      });
-      if (sessionError) {
+      if (signInError) {
+        // Same message for wrong email and wrong password, so nobody can
+        // probe which emails exist.
         setError("invalid-login");
         return;
       }
+
+      if (!data.session) {
+        // Staff account exists but isn't confirmed in Supabase yet.
+        setError("not-confirmed");
+        return;
+      }
+
       onSuccess();
     } catch {
       setError("invalid-login");
@@ -63,7 +62,11 @@ export default function LoginForm({ onSuccess }) {
 
         {error && (
           <p className="admin-login__alert" role="alert">
-            {error === "not-configured" ? t.admin.notConfigured : t.admin.invalidLogin}
+            {error === "not-configured"
+              ? t.admin.notConfigured
+              : error === "not-confirmed"
+                ? t.admin.notConfirmed
+                : t.admin.invalidLogin}
           </p>
         )}
 
