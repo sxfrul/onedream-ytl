@@ -35,11 +35,10 @@ export const shopInfo = {
     { daysKey: "sunday", time: "9:30 AM – 5:00 PM" },
   ],
 
-  // Social media links — replace "#" with the real profile URLs.
+  // Social media links — handle is the display name shown in the footer.
+  // Remove entries or leave url as "#" when the shop doesn't use one.
   social: [
-    { name: "Facebook", url: "https://web.facebook.com/beauteeqbysarah/", icon: "facebook" },
-    { name: "Instagram", url: "#", icon: "instagram" },
-    { name: "TikTok", url: "#", icon: "tiktok" },
+    { name: "Facebook", handle: "beauteeqbysarah", url: "https://web.facebook.com/beauteeqbysarah/", icon: "facebook" },
   ],
 };
 

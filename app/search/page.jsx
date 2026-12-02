@@ -22,7 +22,6 @@ import { useLanguage, format } from "@/lib/i18n";
 import { searchProducts, CATEGORY_IDS } from "@/lib/products";
 import { categories } from "@/data/categories";
 import ProductCard from "@/components/ProductCard";
-import ProductDialog from "@/components/ProductDialog";
 
 // Next.js requires pages using useSearchParams to have a Suspense boundary.
 export default function SearchPage() {
@@ -59,7 +58,6 @@ function SearchContent() {
 
   const [products, setProducts] = useState([]);
   const [state, setState] = useState("idle"); // idle | loading | ready
-  const [selected, setSelected] = useState(null); // product shown in the dialog
 
   // Debounce: copy `input` into `debounced` 300ms after the last keystroke
   useEffect(() => {
@@ -160,11 +158,7 @@ function SearchContent() {
             <p className="search-results-count">{resultsLabel}</p>
             <div className="catalogue__grid" role="list" aria-label={t.search.title}>
               {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onClick={() => setSelected(product)}
-                />
+                <ProductCard key={product.id} product={product} variant="minimal" />
               ))}
             </div>
           </>
@@ -184,9 +178,6 @@ function SearchContent() {
           </div>
         )}
       </div>
-
-      {/* enlarged view with the WhatsApp order button */}
-      {selected && <ProductDialog product={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

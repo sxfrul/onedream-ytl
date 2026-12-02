@@ -1,21 +1,29 @@
 "use client";
 
 // ==========================================================================
-// ProductCard — one product tile used by BOTH the catalogue pages and the
-// landing page's Best Sellers. Shows photo, brand, name, sale price
-// (crossed-out original when discounted), stock badges and the
-// Best Seller ribbon.
+// ProductCard — one product tile used by the catalogue, search and landing
+// pages. Shows photo, brand, name, sale price (crossed-out original when
+// discounted), stock badges and the Best Seller ribbon.
 //
-// `onClick` (optional): when provided the whole card is clickable and
-// opens the product dialog. The landing page passes it too.
+// Clicking the card navigates to the product's own page at
+// /product/[id] (a full page, not a modal).
+//
+// `href` (optional): overrides the default /product/[id] link target.
+// `variant` (optional): "boutique" (default, used on the landing page's
+// Best Sellers) or "minimal" — the flatter, MUJI-style tile used on the
+// category pages (no card background, plain sans-serif name).
 // ==========================================================================
 
 import Image from "next/image";
+import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { salePrice } from "@/lib/products";
 
-export default function ProductCard({ product, onClick }) {
+export default function ProductCard({ product, href, variant }) {
   const { t, language } = useLanguage();
+  const minimal = variant === "minimal";
+  const cardClass = minimal ? "product-card--minimal" : "product-card";
+  const link = href || `/product/${product.id}`;
 
   // The image URL: "/images/..." (local) or a full Supabase URL.
   const src = product.image_url || "/images/products/placeholder.jpg";
@@ -31,23 +39,7 @@ export default function ProductCard({ product, onClick }) {
   const alt = language === "bm" ? product.alt_bm : product.alt_en;
 
   return (
-    <article
-      className={`product-card ${onClick ? "product-card__link" : ""}`}
-      onClick={onClick}
-      onKeyDown={
-        onClick
-          ? (e) => {
-              // Let keyboard users "click" the card with Enter or Space
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onClick();
-              }
-            }
-          : undefined
-      }
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-    >
+    <Link href={link} className={`${cardClass} product-card__link`}>
       <div className={product.best_seller || stock === 0 || lowStock ? "product-card__tag" : undefined}>
         <Image
           className="product-card__image"
@@ -91,6 +83,6 @@ export default function ProductCard({ product, onClick }) {
           )}
         </p>
       </div>
-    </article>
+    </Link>
   );
 }
