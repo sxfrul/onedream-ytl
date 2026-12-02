@@ -273,70 +273,101 @@ export default function CataloguePage() {
           <span aria-current="page">{categoryName}</span>
         </nav>
 
-        {/* MUJI-style header row: title + count left, sort right */}
+        {/* MUJI-style header row: title + count left, sort right.
+            The count and sort appear once products have loaded; while
+            loading, the sort control shows as a skeleton block.        */}
         <div className="cathead">
           <h1 className="cat-title">{categoryName}</h1>
-          {products.length > 0 && (
-            <span className="cat-count">
-              {format(t.catalogue.itemsCount, { count: visible.length })}
-            </span>
-          )}
-          {products.length > 0 && (
-            <label className="catsort">
-              <span>{t.catalogue.sortBy}</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                {SORTS.map((key) => (
-                  <option key={key} value={key}>
-                    {t.catalogue[`sort${key[0].toUpperCase()}${key.slice(1)}`]}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {state === "loading" ? (
+            <>
+              <span className="skeleton skeleton--count" aria-hidden="true" />
+              <span className="skeleton skeleton--sort" aria-hidden="true" />
+            </>
+          ) : (
+            <>
+              {products.length > 0 && (
+                <span className="cat-count">
+                  {format(t.catalogue.itemsCount, { count: visible.length })}
+                </span>
+              )}
+              {products.length > 0 && (
+                <label className="catsort">
+                  <span>{t.catalogue.sortBy}</span>
+                  <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                    {SORTS.map((key) => (
+                      <option key={key} value={key}>
+                        {t.catalogue[`sort${key[0].toUpperCase()}${key.slice(1)}`]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </>
           )}
         </div>
 
-        {state === "loading" && <p className="admin-empty">{t.catalogue.loading}</p>}
+        {/* Two-column layout shows immediately. While loading, the item
+            area is skeleton cards; when the category turns out empty,
+            only this area swaps to the empty note — filters, sort and
+            everything else stay put.                                  */}
+        <div className="catlayout">
+          {/* Desktop sidebar — always visible from 48rem up */}
+          <aside className="catlayout__side">{filterPanel}</aside>
 
-        {state === "ready" && products.length === 0 && (
-          <p className="admin-empty">{t.catalogue.empty}</p>
-        )}
+          <div className="catlayout__main">
+            {/* Mobile-only filter toggle; the sidebar is desktop-only */}
+            <button
+              type="button"
+              className="catfilters__toggle"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {t.catalogue.filter}
+            </button>
 
-        {products.length > 0 && (
-          <div className="catlayout">
-            {/* Desktop sidebar — always visible from 48rem up */}
-            <aside className="catlayout__side">{filterPanel}</aside>
+            {/* Mobile filter drawer */}
+            {filtersOpen && <div className="catlayout__drawer">{filterPanel}</div>}
 
-            <div className="catlayout__main">
-              {/* Mobile-only filter toggle; the sidebar is desktop-only */}
-              <button
-                type="button"
-                className="catfilters__toggle"
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                {t.catalogue.filter}
-              </button>
+            {state === "loading" && (
+              <div className="catalogue__grid catalogue__grid--muji" aria-hidden="true">
+                {/* 6 placeholder cards covers the first screenful */}
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div key={i} className="product-skeleton">
+                    <div className="skeleton product-skeleton__image" />
+                    <div className="skeleton product-skeleton__brand" />
+                    <div className="skeleton product-skeleton__name" />
+                    <div className="skeleton product-skeleton__price" />
+                  </div>
+                ))}
+              </div>
+            )}
 
-              {/* Mobile filter drawer */}
-              {filtersOpen && <div className="catlayout__drawer">{filterPanel}</div>}
+            {state === "ready" && products.length === 0 && (
+              <p className="admin-empty">{t.catalogue.empty}</p>
+            )}
 
-              {visible.length === 0 ? (
-                <div className="admin-empty">
-                  <p>{t.catalogue.noResults}</p>
-                  <button type="button" className="btn btn--outline" onClick={resetFilters}>
-                    {t.catalogue.clearFilters}
-                  </button>
-                </div>
-              ) : (
-                <div className="catalogue__grid catalogue__grid--muji" role="list" aria-label={categoryName}>
-                  {visible.map((product) => (
-                    <ProductCard key={product.id} product={product} variant="minimal" />
-                  ))}
-                </div>
-              )}
-            </div>
+            {state === "error" && <p className="admin-empty">{t.catalogue.error}</p>}
+
+            {products.length > 0 && (
+              <>
+                {visible.length === 0 ? (
+                  <div className="admin-empty">
+                    <p>{t.catalogue.noResults}</p>
+                    <button type="button" className="btn btn--outline" onClick={resetFilters}>
+                      {t.catalogue.clearFilters}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="catalogue__grid catalogue__grid--muji" role="list" aria-label={categoryName}>
+                    {visible.map((product) => (
+                      <ProductCard key={product.id} product={product} variant="minimal" />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
