@@ -14,7 +14,6 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { getBestSellers } from "@/lib/products";
 import ProductCard from "@/components/ProductCard";
-import ProductDialog from "@/components/ProductDialog";
 
 export default function FeaturedProducts() {
   const { t } = useLanguage();
@@ -22,7 +21,6 @@ export default function FeaturedProducts() {
   const [products, setProducts] = useState([]);
   const [state, setState] = useState("loading"); // loading | ready
   const [isFallback, setIsFallback] = useState(false);
-  const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,11 +58,7 @@ export default function FeaturedProducts() {
             aria-label={t.featured.title}
           >
             {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onClick={() => setSelected(product)}
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
@@ -74,10 +68,6 @@ export default function FeaturedProducts() {
           <p className="featured__sample-note">{t.featured.sampleNote}</p>
         )}
       </div>
-
-      {selected && (
-        <ProductDialog product={selected} onClose={() => setSelected(null)} />
-      )}
     </section>
   );
 }
