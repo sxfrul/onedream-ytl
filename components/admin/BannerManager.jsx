@@ -1,0 +1,368 @@
+"use client";
+
+// ==========================================================================
+// BannerManager — the "Banners" tab of the admin page.
+// --------------------------------------------------------------------------
+// Staff use it to control the big photos at the top of the homepage:
+//   * upload a photo (seasonal: Raya, Gawai, everyday)
+//   * pick where the banner goes when tapped
+//   * reorder with Move up / Move down buttons
+//   * show/hide without deleting (seasonal banners come back next year)
+//
+// The parent (admin page) passes `token` for authenticated API calls.
+// ==========================================================================
+
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { useLanguage, format } from "@/lib/i18n";
+import { uploadBannerImage } from "@/lib/products";
+
+// The link dropdown: value → URL. "custom" reveals a free-text field.
+const LINK_PRESETS = [
+  { value: "/makeup", key: "makeup" },
+  { value: "/skincare", key: "skincare" },
+  { value: "/fragrance", key: "fragrance" },
+  { value: "/bags", key: "bags" },
+  { value: "/#promotions", key: "promotions" },
+  { value: "/tryon", key: "tryon" },
+  { value: "/", key: "home" },
+];
+
+// Does a saved link match one of the presets? (For the edit form.)
+function presetFor(link) {
+  const hit = LINK_PRESETS.find((p) => p.value === link);
+  return hit ? hit.value : "custom";
+}
+
+export default function BannerManager({ token }) {
+  const { t } = useLanguage();
+
+  const [banners, setBanners] = useState([]);
+  const [loadError, setLoadError] = useState(false);
+  const [editing, setEditing] = useState(null); // null | { banner } | { mode: "new" }
+  const [deleting, setDeleting] = useState(null); // null | { banner }
+  const [busy, setBusy] = useState(false); // reorder buttons
+
+  function authHeaders() {
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  // --- load the full list ----------------------------------------------------
+  const loadBanners = useCallback(async () => {
+    setLoadError(false);
+    try {
+      const res = await fetch("/api/banners?admin=1", { headers: authHeaders() });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setBanners(data.banners);
+    } catch {
+      setLoadError(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  useEffect(() => {
+    if (token) loadBanners();
+  }, [token, loadBanners]);
+
+  // --- reorder: swap this banner's sort value with its neighbour -----------
+  async function move(banner, direction) {
+    setBusy(true);
+    try {
+      // Find the neighbour in the CURRENT order
+      const list = [...banners];
+      const i = list.findIndex((b) => b.id === banner.id);
+      const j = i + direction; // -1 = up, +1 = down
+      if (j < 0 || j >= list.length) return;
+
+      // Swap their sort_order values (both rows, in one batch)
+      const updates = [
+        { id: list[i].id, sort_order: list[j].sort_order },
+        { id: list[j].id, sort_order: list[i].sort_order },
+      ];
+      for (const u of updates) {
+        await fetch("/api/banners", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify(u),
+        });
+      }
+      await loadBanners();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- toggle show/hide --------------------------------------------------------
+  async function toggleActive(banner) {
+    setBusy(true);
+    try {
+      await fetch("/api/banners", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ id: banner.id, is_active: !banner.is_active }),
+      });
+      await loadBanners();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- delete ----------------------------------------------------------------
+  async function handleDelete() {
+    const id = deleting?.banner?.id;
+    setDeleting(null);
+    if (!id) return;
+    await fetch(`/api/banners?id=${id}`, { method: "DELETE", headers: authHeaders() });
+    await loadBanners();
+  }
+
+  return (
+    <div>
+      <div className="admin-bar">
+        <div>
+          <h1 className="admin-bar__title">{t.banners.title}</h1>
+          <p className="admin-form__hint">{t.banners.intro}</p>
+        </div>
+        <div className="admin-bar__actions">
+          <button className="btn btn--primary" type="button" onClick={() => setEditing({ mode: "new" })}>
+            {t.banners.addBanner}
+          </button>
+        </div>
+      </div>
+
+      {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
+
+      {!loadError && banners.length === 0 && (
+        <p className="admin-empty">{t.banners.empty}</p>
+      )}
+
+      {banners.length > 0 && (
+        <div className="banner-list">
+          {banners.map((banner, index) => (
+            <div key={banner.id} className="banner-card">
+              <div className="banner-card__thumb">
+                <Image
+                  src={banner.image_url}
+                  alt={banner.alt_en || "banner"}
+                  width={200}
+                  height={113}
+                  unoptimized={banner.image_url.startsWith("http")}
+                />
+              </div>
+
+              <div className="banner-card__info">
+                <span className={`pill ${banner.is_active ? "pill--ok" : "pill--hidden"}`}>
+                  {banner.is_active ? t.admin.visible : t.admin.hidden}
+                </span>
+                <span className="banner-card__link">{banner.link_url}</span>
+              </div>
+
+              <div className="banner-card__actions">
+                <button
+                  className="btn btn--outline btn--small"
+                  type="button"
+                  disabled={busy || index === 0}
+                  onClick={() => move(banner, -1)}
+                  aria-label={t.banners.moveUp}
+                >
+                  ↑
+                </button>
+                <button
+                  className="btn btn--outline btn--small"
+                  type="button"
+                  disabled={busy || index === banners.length - 1}
+                  onClick={() => move(banner, 1)}
+                  aria-label={t.banners.moveDown}
+                >
+                  ↓
+                </button>
+                <button className="btn btn--outline btn--small" type="button" disabled={busy} onClick={() => toggleActive(banner)}>
+                  {banner.is_active ? t.admin.hidden : t.admin.visible}
+                </button>
+                <button className="btn btn--outline btn--small" type="button" onClick={() => setEditing({ banner })}>
+                  {t.admin.edit}
+                </button>
+                <button className="btn btn--danger btn--small" type="button" onClick={() => setDeleting({ banner })}>
+                  {t.admin.delete}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* add / edit form */}
+      {editing && (
+        <BannerForm
+          initial={editing.banner || null}
+          onCancel={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            loadBanners();
+          }}
+          authHeaders={authHeaders}
+        />
+      )}
+
+      {/* delete confirmation */}
+      {deleting && (
+        <div className="admin-confirm" role="alertdialog" aria-modal="true">
+          <div className="admin-confirm__card">
+            <p>{t.banners.deleteConfirm}</p>
+            <div className="admin-confirm__buttons">
+              <button className="btn btn--outline" type="button" onClick={() => setDeleting(null)}>
+                {t.banners.cancel}
+              </button>
+              <button className="btn btn--danger" type="button" onClick={handleDelete}>
+                {t.admin.confirmDelete}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===========================================================================
+// BannerForm — add or edit one banner (photo + link + active toggle)
+// ===========================================================================
+function BannerForm({ initial, onCancel, onSaved, authHeaders }) {
+  const { t } = useLanguage();
+
+  const [imageUrl, setImageUrl] = useState(initial?.image_url || "");
+  const [link, setLink] = useState(initial ? presetFor(initial.link_url) : "/makeup");
+  const [customLink, setCustomLink] = useState(
+    initial && presetFor(initial.link_url) === "custom" ? initial.link_url : ""
+  );
+  const [active, setActive] = useState(initial ? initial.is_active : true);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const url = await uploadBannerImage(file);
+      setImageUrl(url);
+    } catch {
+      setError(t.admin.errSave);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError(null);
+
+    if (!imageUrl.trim()) return setError(t.banners.errImage);
+
+    const finalLink =
+      link === "custom" ? customLink.trim() : link;
+    if (!finalLink) return setError(t.banners.errLink);
+
+    const payload = {
+      image_url: imageUrl.trim(),
+      link_url: finalLink,
+      is_active: active,
+      // Screen-reader text: describe where it goes; simple and honest.
+      alt_en: `Banner linking to ${finalLink}`,
+      alt_bm: `Banner ke ${finalLink}`,
+    };
+
+    setBusy(true);
+    try {
+      const isUpdate = initial?.id;
+      const res = await fetch("/api/banners", {
+        method: isUpdate ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(isUpdate ? { ...payload, id: initial.id } : payload),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "save-failed");
+      }
+      onSaved();
+    } catch {
+      setError(t.admin.errSave);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="admin-form" role="dialog" aria-modal="true" aria-label={initial ? t.banners.formTitleEdit : t.banners.formTitleNew}>
+      <form className="admin-form__panel" onSubmit={handleSubmit}>
+        <h2 className="admin-form__title">
+          {initial ? t.banners.formTitleEdit : t.banners.formTitleNew}
+        </h2>
+
+        {error && <p className="admin-form__error" role="alert">{error}</p>}
+
+        <div className="admin-form__grid">
+          {/* photo upload + preview */}
+          <div className="admin-form__field admin-form__grid--wide">
+            <label htmlFor="bf-image">{t.banners.fieldImage}</label>
+            <div className="admin-form__upload">
+              {imageUrl ? (
+                <div className="banner-form__preview">
+                  <Image
+                    src={imageUrl}
+                    alt={t.banners.fieldImage}
+                    width={320}
+                    height={180}
+                    unoptimized={imageUrl.startsWith("http")}
+                  />
+                </div>
+              ) : null}
+              <input id="bf-image-upload" type="file" accept="image/*" onChange={handleFile} disabled={uploading} />
+              <label htmlFor="bf-image-upload" className="admin-form__hint">{t.banners.fieldImageHint}</label>
+            </div>
+          </div>
+
+          {/* link dropdown */}
+          <div className="admin-form__field">
+            <label htmlFor="bf-link">{t.banners.fieldLink}</label>
+            <select id="bf-link" value={link} onChange={(e) => setLink(e.target.value)}>
+              {LINK_PRESETS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {t.banners.linkOptions[p.key]}
+                </option>
+              ))}
+              <option value="custom">{t.banners.linkOptions.custom}</option>
+            </select>
+          </div>
+
+          {/* custom link (only when "Other link" is chosen) */}
+          {link === "custom" && (
+            <div className="admin-form__field">
+              <label htmlFor="bf-custom">{t.banners.fieldCustomLink}</label>
+              <input id="bf-custom" type="text" placeholder="https://…" value={customLink} onChange={(e) => setCustomLink(e.target.value)} />
+              <p className="admin-form__hint">{t.banners.fieldCustomLinkHint}</p>
+            </div>
+          )}
+
+          {/* active toggle */}
+          <label className="admin-form__check">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            {t.banners.fieldActive}
+          </label>
+        </div>
+
+        <div className="admin-form__buttons">
+          <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
+            {t.banners.cancel}
+          </button>
+          <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
+            {t.banners.save}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -19,6 +19,7 @@ import { CATEGORY_IDS } from "@/lib/products";
 import LoginForm from "@/components/admin/LoginForm";
 import ProductTable from "@/components/admin/ProductTable";
 import ProductForm from "@/components/admin/ProductForm";
+import BannerManager from "@/components/admin/BannerManager";
 
 // localStorage keys for the staff session
 const TOKEN_KEY = "beauteeq-admin-token";
@@ -34,6 +35,9 @@ export default function AdminPage() {
 
   const [products, setProducts] = useState([]);
   const [loadError, setLoadError] = useState(false);
+
+  // which section of the admin is open: "products" (default) or "banners"
+  const [tab, setTab] = useState("products");
 
   // filters
   const [search, setSearch] = useState("");
@@ -198,56 +202,90 @@ export default function AdminPage() {
   return (
     <div className="admin-page">
       <div className="container">
-        {/* top bar */}
+        {/* bar shared by both tabs: title + logout (add buttons live in tabs) */}
         <div className="admin-bar">
           <h1 className="admin-bar__title">{t.admin.title}</h1>
           <div className="admin-bar__actions">
-            <button className="btn btn--primary" type="button" onClick={() => setEditing({ mode: "new" })}>
-              {t.admin.addProduct}
-            </button>
             <button className="btn btn--outline" type="button" onClick={handleLogout}>
               {t.admin.logout}
             </button>
           </div>
         </div>
 
-        {/* search + category filter */}
-        <div className="admin-filters">
-          <input
-            type="search"
-            placeholder={t.admin.searchPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label={t.admin.searchPlaceholder}
-          />
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label={t.admin.tableCategory}>
-            <option value="all">{t.admin.filterAll}</option>
-            {CATEGORY_IDS.map((c) => (
-              <option key={c} value={c}>
-                {t.categories[c]}
-              </option>
-            ))}
-          </select>
+        {/* tab switcher: Products | Banners */}
+        <div className="admin-tabs" role="tablist" aria-label={t.admin.title}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "products"}
+            className={`admin-tabs__tab ${tab === "products" ? "admin-tabs__tab--active" : ""}`}
+            onClick={() => setTab("products")}
+          >
+            {t.banners.tabProducts}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "banners"}
+            className={`admin-tabs__tab ${tab === "banners" ? "admin-tabs__tab--active" : ""}`}
+            onClick={() => setTab("banners")}
+          >
+            {t.banners.tabTitle}
+          </button>
         </div>
 
-        {/* list */}
-        {loadError ? (
-          <div className="admin-empty">
-            <p>{t.admin.loadError}</p>
-            <div className="admin-form__buttons" style={{ justifyContent: "center" }}>
-              <button className="btn btn--primary" type="button" onClick={loadProducts}>
-                {t.admin.retry}
-              </button>
-            </div>
-          </div>
-        ) : filtered.length === 0 ? (
-          <p className="admin-empty">{products.length === 0 ? t.admin.noProducts : t.promotions.empty}</p>
+        {tab === "banners" ? (
+          <BannerManager token={token} />
         ) : (
-          <ProductTable
-            products={filtered}
-            onEdit={(product) => setEditing({ mode: "edit", product })}
-            onDelete={(product) => setDeleting({ product })}
-          />
+          <>
+            {/* product manager (unchanged) */}
+            <div className="admin-bar">
+              <div className="admin-bar__actions">
+                <button className="btn btn--primary" type="button" onClick={() => setEditing({ mode: "new" })}>
+                  {t.admin.addProduct}
+                </button>
+              </div>
+            </div>
+
+            {/* search + category filter */}
+            <div className="admin-filters">
+              <input
+                type="search"
+                placeholder={t.admin.searchPlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label={t.admin.searchPlaceholder}
+              />
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label={t.admin.tableCategory}>
+                <option value="all">{t.admin.filterAll}</option>
+                {CATEGORY_IDS.map((c) => (
+                  <option key={c} value={c}>
+                    {t.categories[c]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* list */}
+            {loadError ? (
+              <div className="admin-empty">
+                <p>{t.admin.loadError}</p>
+                <div className="admin-form__buttons" style={{ justifyContent: "center" }}>
+                  <button className="btn btn--primary" type="button" onClick={loadProducts}>
+                    {t.admin.retry}
+                  </button>
+                </div>
+              </div>
+            ) : filtered.length === 0 ? (
+              <p className="admin-empty">{products.length === 0 ? t.admin.noProducts : t.promotions.empty}</p>
+            ) : (
+              <ProductTable
+                products={filtered}
+                onEdit={(product) => setEditing({ mode: "edit", product })}
+                onDelete={(product) => setDeleting({ product })}
+              />
+            )}
+          </>
         )}
       </div>
 
