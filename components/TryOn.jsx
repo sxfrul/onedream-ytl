@@ -23,13 +23,14 @@ import { useLanguage, format } from "@/lib/i18n";
 import { tryonShades } from "@/data/tryonShades";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
 
-// MediaPipe loads as an ES module from its CDN (importing it as a normal
-// npm package also works, but the WASM engine itself must come from the
-// CDN — this keeps the setup in one visible place).
-const MEDIAPIPE_MODULE_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs";
-const MEDIAPIPE_WASM_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm";
+// MediaPipe loads as an ES module from its CDN. The version MUST match a
+// version that actually exists on jsDelivr — check with:
+//   https://www.jsdelivr.com/package/npm/@mediapipe/tasks-vision
+// (0.10.20 is a published, stable version; the WASM engine and the JS
+// bundle must come from the same version.)
+const MEDIAPIPE_VERSION = "0.10.20";
+const MEDIAPIPE_MODULE_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/vision_bundle.mjs`;
+const MEDIAPIPE_WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 const FACE_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task";
 
