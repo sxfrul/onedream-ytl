@@ -2276,6 +2276,13 @@ button:focus-visible {
   border-radius: 6px;
 }
 
+/* Photo-only admin banners: the whole slide is one big tap target */
+.hero__banner-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
 /* WhatsApp button appears in the header once there is room (≥30rem)      */
 @media (min-width: 30rem) {
   .header__whatsapp {
