@@ -1,5 +1,5 @@
 // ==========================================================================
-// SHOP INFORMATION — the single place to edit facts about the shop.
+// SHOP INFORMATION - the single place to edit facts about the shop.
 // --------------------------------------------------------------------------
 // The WhatsApp button, footer address and opening hours all read from
 // this file, so updating a detail only needs one change here.
@@ -28,14 +28,14 @@ export const shopInfo = {
   ],
 
   // Opening hours. Times are plain text so staff can write anything
-  // (e.g. "10:00 AM – 8:00 PM" or "selepas solat Jumaat").
+  // (e.g. "10:00 AM - 8:00 PM" or "selepas solat Jumaat").
   // The day labels themselves are translated in lib/i18n/en.js + bm.js.
   openingHours: [
-    { daysKey: "monSat", time: "9:30 AM – 6:30 PM" },
-    { daysKey: "sunday", time: "9:30 AM – 5:00 PM" },
+    { daysKey: "monSat", time: "9:30 AM - 6:30 PM" },
+    { daysKey: "sunday", time: "9:30 AM - 5:00 PM" },
   ],
 
-  // Social media links — handle is the display name shown in the footer.
+  // Social media links - handle is the display name shown in the footer.
   // Remove entries or leave url as "#" when the shop doesn't use one.
   social: [
     { name: "Facebook", handle: "beauteeqbysarah", url: "https://web.facebook.com/beauteeqbysarah/", icon: "facebook" },

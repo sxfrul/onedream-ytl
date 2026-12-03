@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Promotions — the "This week's promotions" section.
+// Promotions - the "This week's promotions" section.
 // --------------------------------------------------------------------------
 // This component does NOT know any promotion text. It only:
 //   1. reads the list from data/promotions.js,
@@ -60,7 +60,7 @@ export default function Promotions() {
         <div className="promo-grid">
           {activePromos.map((promo) => {
             // The promo's text, looked up by its id (may be missing if staff
-            // forgot to add it to the dictionaries — we handle that safely).
+            // forgot to add it to the dictionaries - we handle that safely).
             const text = t.promotions.items[promo.id];
             const badgeLabel = t.promotions.badges[promo.badge];
             return (

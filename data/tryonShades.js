@@ -1,7 +1,7 @@
 // ==========================================================================
-// TRY-ON SHADES — the lipstick colours visitors can try on the /tryon page.
+// TRY-ON SHADES - the lipstick colours visitors can try on the /tryon page.
 // --------------------------------------------------------------------------
-// Each shade: an id, a display name (same in both languages — colour names
+// Each shade: an id, a display name (same in both languages - colour names
 // are treated like product names), and a hex colour.
 //
 // STAFF NOTE: to add a shade, copy one block and change the values. The

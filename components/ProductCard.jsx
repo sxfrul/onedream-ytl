@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// ProductCard — one product tile used by the catalogue, search and landing
+// ProductCard - one product tile used by the catalogue, search and landing
 // pages. Shows photo, brand, name, sale price (crossed-out original when
 // discounted), stock badges and the Best Seller ribbon.
 //
@@ -10,7 +10,7 @@
 //
 // `href` (optional): overrides the default /product/[id] link target.
 // `variant` (optional): "boutique" (default, used on the landing page's
-// Best Sellers) or "minimal" — the flatter, MUJI-style tile used on the
+// Best Sellers) or "minimal" - the flatter, MUJI-style tile used on the
 // category pages (no card background, plain sans-serif name).
 // ==========================================================================
 
@@ -18,6 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { salePrice } from "@/lib/products";
+import CartButton from "@/components/CartButton";
 
 export default function ProductCard({ product, href, variant }) {
   const { t, language } = useLanguage();
@@ -67,6 +68,9 @@ export default function ProductCard({ product, href, variant }) {
             {format(t.catalogue.lowStock, { count: stock })}
           </span>
         )}
+
+        {/* Quick add-to-cart (overlay button; out-of-stock hides it) */}
+        {stock > 0 && <CartButton product={product} variant="card" />}
       </div>
 
       <div className="product-card__body">

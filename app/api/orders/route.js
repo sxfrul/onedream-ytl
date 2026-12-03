@@ -1,0 +1,206 @@
+// ==========================================================================
+// /api/orders - the orders bridge.
+// --------------------------------------------------------------------------
+//   POST   /api/orders            -> place an order (PUBLIC, no login:
+//                                    customers check out as guests)
+//   GET    /api/orders?admin=1    -> full list, STAFF ONLY
+//   PUT    /api/orders            -> update status by { id, status },
+//                                    STAFF ONLY (also reduces stock when
+//                                    an order is marked "completed")
+//   DELETE /api/orders?id=123     -> delete, STAFF ONLY
+//
+// Privacy: the public can only CREATE orders. Names and phone numbers are
+// never readable without the staff login.
+// ==========================================================================
+
+import { createClient } from "@supabase/supabase-js";
+import { isSupabaseConfigured } from "@/lib/supabase";
+
+// Same staff check as the products/banners routes.
+async function staffClient(request) {
+  if (!isSupabaseConfigured) return { error: "supabase-not-configured" };
+
+  const header = request.headers.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return { error: "not-logged-in" };
+
+  const { data, error } = await createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ).auth.getUser(token);
+  if (error || !data?.user) return { error: "not-logged-in" };
+
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    { global: { headers: { Authorization: `Bearer ${token}` } } }
+  );
+  return { client };
+}
+
+const ORDER_STATUSES = ["new", "confirmed", "completed", "cancelled"];
+
+// ---------------------------------------------------------------------------
+// POST - place an order (public: the cart page calls this)
+// ---------------------------------------------------------------------------
+export async function POST(request) {
+  if (!isSupabaseConfigured) {
+    return Response.json({ error: "supabase-not-configured" }, { status: 503 });
+  }
+
+  const body = await request.json().catch(() => null);
+  if (!body) return Response.json({ error: "bad-body" }, { status: 400 });
+
+  // --- validate (friendly order of checks) --------------------------------
+  const name = String(body.customer_name || "").trim();
+  if (!name) return Response.json({ error: "missing-name" }, { status: 400 });
+
+  const phone = String(body.customer_phone || "").replace(/[^0-9+]/g, "");
+  if (phone.replace(/\D/g, "").length < 8) {
+    return Response.json({ error: "bad-phone" }, { status: 400 });
+  }
+
+  // Items: [{id, name, price, qty}] - must be a sane list
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (items.length === 0 || items.length > 50) {
+    return Response.json({ error: "bad-items" }, { status: 400 });
+  }
+  const cleanItems = items.map((i) => ({
+    id: Number(i.id),
+    name: String(i.name).slice(0, 200),
+    price: Math.max(0, Number(i.price) || 0),
+    qty: Math.max(1, Math.min(99, Math.round(Number(i.qty) || 1))),
+  }));
+
+  // Recompute the total from the items (never trust the client's total)
+  const total =
+    Math.round(cleanItems.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100;
+
+  // Insert with the public (anon) client - the RLS policy allows inserts.
+  const { data, error } = await createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  )
+    .from("orders")
+    .insert({
+      customer_name: name,
+      customer_phone: phone,
+      fulfilment: "at_pickup",
+      payment_method: "at_pickup",
+      items: cleanItems,
+      total,
+      status: "new",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    return Response.json({ error: "db-error", message: error.message }, { status: 500 });
+  }
+  return Response.json({ order: data }, { status: 201 });
+}
+
+// ---------------------------------------------------------------------------
+// GET - the full admin list (newest first)
+// ---------------------------------------------------------------------------
+export async function GET(request) {
+  if (new URL(request.url).searchParams.get("admin") !== "1") {
+    return Response.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const auth = await staffClient(request);
+  if (auth.error) {
+    return Response.json({ error: auth.error }, { status: 401 });
+  }
+
+  const { data, error } = await auth.client
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return Response.json({ error: "db-error", message: error.message }, { status: 500 });
+  }
+  return Response.json({ orders: data });
+}
+
+// ---------------------------------------------------------------------------
+// PUT - update an order's status ({ id, status })
+// Marking "completed" also reduces each product's stock by the ordered qty.
+// ---------------------------------------------------------------------------
+export async function PUT(request) {
+  const auth = await staffClient(request);
+  if (auth.error) {
+    return Response.json({ error: auth.error }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const id = Number(body?.id);
+  const status = String(body?.status || "");
+  if (!id) return Response.json({ error: "missing-id" }, { status: 400 });
+  if (!ORDER_STATUSES.includes(status)) {
+    return Response.json({ error: "bad-status" }, { status: 400 });
+  }
+
+  // Fetch the current order (to know its items when completing)
+  const { data: existing, error: fetchError } = await auth.client
+    .from("orders")
+    .select("*")
+    .eq("id", id)
+    .single();
+  if (fetchError || !existing) {
+    return Response.json({ error: "order-not-found" }, { status: 404 });
+  }
+
+  const { data, error } = await auth.client
+    .from("orders")
+    .update({ status })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    return Response.json({ error: "db-error", message: error.message }, { status: 500 });
+  }
+
+  // Completing the order reduces stock - but only the FIRST time
+  // (guard against confirming-completing-cancelling-recompleting)
+  const wasCompleted = existing.status === "completed";
+  if (status === "completed" && !wasCompleted && Array.isArray(existing.items)) {
+    for (const item of existing.items) {
+      if (!item.id) continue;
+      // Read current stock, then subtract (read-then-write keeps it simple;
+      // small shop volume means races are near-impossible)
+      const { data: product } = await auth.client
+        .from("products")
+        .select("id, stock_qty")
+        .eq("id", item.id)
+        .single();
+      if (product) {
+        const newQty = Math.max(0, product.stock_qty - (item.qty || 0));
+        await auth.client.from("products").update({ stock_qty: newQty }).eq("id", item.id);
+      }
+    }
+  }
+
+  return Response.json({ order: data });
+}
+
+// ---------------------------------------------------------------------------
+// DELETE - remove one order (?id=123)
+// ---------------------------------------------------------------------------
+export async function DELETE(request) {
+  const auth = await staffClient(request);
+  if (auth.error) {
+    return Response.json({ error: auth.error }, { status: 401 });
+  }
+
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  if (!id) return Response.json({ error: "missing-id" }, { status: 400 });
+
+  const { error } = await auth.client.from("orders").delete().eq("id", id);
+  if (error) {
+    return Response.json({ error: "db-error", message: error.message }, { status: 500 });
+  }
+  return Response.json({ ok: true });
+}

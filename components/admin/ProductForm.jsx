@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Product form — used for BOTH "add a product" and "edit product".
+// Product form - used for BOTH "add a product" and "edit product".
 // `initial` is null when adding, or the product row when editing.
 // All fields have live validation + a live "customers pay" price preview
 // so staff never need a calculator for discounts.
@@ -71,7 +71,7 @@ export default function ProductForm({ initial, onSave, onCancel }) {
     return percentForSalePrice(price, sale);
   }, [fields.price, fields.salePriceInput]);
 
-  // Live preview: "Customers pay RM3.99 (0.25% off)" — blank without a price
+  // Live preview: "Customers pay RM3.99 (0.25% off)" - blank without a price
   const pricePreview = useMemo(() => {
     const price = Number(fields.price);
     const sale = Number(fields.salePriceInput);
@@ -185,7 +185,7 @@ export default function ProductForm({ initial, onSave, onCancel }) {
           </div>
           <div className="admin-form__field">
             <label htmlFor="pf-sale">{t.admin.fieldSalePrice}</label>
-            <input id="pf-sale" type="number" min="0" step="0.01" inputMode="decimal" value={fields.salePriceInput} onChange={(e) => set("salePriceInput", e.target.value)} placeholder="—" />
+            <input id="pf-sale" type="number" min="0" step="0.01" inputMode="decimal" value={fields.salePriceInput} onChange={(e) => set("salePriceInput", e.target.value)} placeholder="-" />
             <p className="admin-form__hint">{t.admin.fieldSalePriceHint}</p>
             {pricePreview && <p className="admin-form__preview">{pricePreview}</p>}
           </div>

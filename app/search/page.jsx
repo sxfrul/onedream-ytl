@@ -1,14 +1,14 @@
 "use client";
 
 // ==========================================================================
-// Search page — /search?q=lipstick
+// Search page - /search?q=lipstick
 // --------------------------------------------------------------------------
 // HOW IT WORKS (for teammates):
 //   * The query lives in the URL (?q=…), so a search can be shared as a
 //     link (e.g. sent over WhatsApp). `useSearchParams` reads it; Next.js
 //     requires it to sit inside a <Suspense> boundary, so the page is
 //     split into this small wrapper + the real component below.
-//   * Results update LIVE while typing — but not on every keystroke: a
+//   * Results update LIVE while typing - but not on every keystroke: a
 //     300ms "debounce" waits for a pause first, so we don't hammer the
 //     database with a request per letter.
 //   * The product cards, WhatsApp dialog and loading/empty states are the
@@ -41,7 +41,7 @@ function SearchContent() {
   const urlQuery = searchParams.get("q") || "";
   const [input, setInput] = useState(urlQuery);
   // The query actually being searched (updates 300ms after typing stops).
-  // NOTE: also seeded from the URL — this is what makes shared links like
+  // NOTE: also seeded from the URL - this is what makes shared links like
   // /search?q=lipstick work: the page opens straight into results.
   const [debounced, setDebounced] = useState(urlQuery);
 
@@ -89,7 +89,7 @@ function SearchContent() {
   useEffect(() => {
     const query = debounced.trim();
     const url = query ? `/search?q=${encodeURIComponent(query)}` : "/search";
-    // replace, not push — typing shouldn't spam the browser history
+    // replace, not push - typing shouldn't spam the browser history
     router.replace(url, { scroll: false });
   }, [debounced, router]);
 
@@ -101,7 +101,7 @@ function SearchContent() {
 
   const query = debounced.trim();
 
-  // "{count} products found" — with proper singular form
+  // "{count} products found" - with proper singular form
   const resultsLabel =
     products.length === 1 ? t.search.resultsCountOne : format(t.search.resultsCount, { count: products.length });
 

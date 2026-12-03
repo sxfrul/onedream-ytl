@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// /tryon — the virtual lipstick try-on page.
+// /tryon - the virtual lipstick try-on page.
 // A thin wrapper: the head + the TryOn component do everything.
 // (No useSearchParams here, so no Suspense boundary is needed.)
 // ==========================================================================

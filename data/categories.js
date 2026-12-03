@@ -1,13 +1,13 @@
 // ==========================================================================
-// CATEGORIES — the tile grid under the hero.
+// CATEGORIES - the tile grid under the hero.
 // --------------------------------------------------------------------------
-// Each tile shows a photo, the category name (translated — see
+// Each tile shows a photo, the category name (translated - see
 // lib/i18n/en.js `categories`), and an item count.
 // `nameKey` matches a key inside i18n categories (makeup, skincare, ...).
 // `image` lives in public/images/categories/.
 // `featured: true` makes a tile bigger than the rest (Makeup for now).
 // `visible: false` hides a category from the landing page + navigation
-// WITHOUT deleting it — the /shoes page still works; set it back to true
+// WITHOUT deleting it - the /shoes page still works; set it back to true
 // (or remove the line) when the stock data is ready.
 // ==========================================================================
 
@@ -46,7 +46,7 @@ export const categories = [
     count: 40,
     featured: false,
     href: "#featured",
-    // HIDDEN for now — stock data comes later. Set to true (or delete the
+    // HIDDEN for now - stock data comes later. Set to true (or delete the
     // line) to bring Shoes back on the landing page + navigation.
     visible: false,
     alt: { en: "A pair of ladies' shoes", bm: "Sepasang kasut wanita" },

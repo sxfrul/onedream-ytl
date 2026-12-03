@@ -1,21 +1,22 @@
-// Root layout — wraps EVERY page of the site.
+// Root layout - wraps EVERY page of the site.
 // (Later pages like /products or /cart automatically get the header,
 // footer and language system from here, with zero extra work.)
 
 import { Playfair_Display, Jost } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
+import { CartProvider } from "@/lib/cart";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import "./globals.css";
 
-// Display font for headlines — elegant serif (Playfair Display)
+// Display font for headlines - elegant serif (Playfair Display)
 const playfair = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair",
   display: "swap",
 });
 
-// Body font — clean, modern sans-serif (Jost)
+// Body font - clean, modern sans-serif (Jost)
 const jost = Jost({
   subsets: ["latin"],
   variable: "--font-jost",
@@ -24,9 +25,9 @@ const jost = Jost({
 
 // Site-wide metadata (what Google + WhatsApp link previews show)
 export const metadata = {
-  title: "Beauteeq by Sarah — Makeup, Skincare, Bags & Shoes",
+  title: "Beauteeq by Sarah - Makeup, Skincare, Bags & Shoes",
   description:
-    "A cosy Malaysian beauty boutique. Handpicked makeup, skincare, bags and shoes — chat with us on WhatsApp to order.",
+    "A cosy Malaysian beauty boutique. Handpicked makeup, skincare, bags and shoes - chat with us on WhatsApp to order.",
 };
 
 export default function RootLayout({ children }) {
@@ -35,13 +36,15 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${playfair.variable} ${jost.variable}`}>
       <body>
         <LanguageProvider>
-          {/* Skip link: hidden until focused — keyboard users jump to content */}
-          <a href="#main" className="visually-hidden">
-            Skip to content
-          </a>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
+          <CartProvider>
+            {/* Skip link: hidden until focused - keyboard users jump to content */}
+            <a href="#main" className="visually-hidden">
+              Skip to content
+            </a>
+            <Header />
+            <main id="main">{children}</main>
+            <Footer />
+          </CartProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -1,15 +1,15 @@
 "use client";
 
 // ==========================================================================
-// TryOn — live lipstick try-on with the device camera.
+// TryOn - live lipstick try-on with the device camera.
 // --------------------------------------------------------------------------
 // HOW IT WORKS (for teammates):
 //   1. <video> shows the camera feed (after the visitor allows access).
 //   2. MediaPipe's Face Landmarker (a Google model that runs IN the browser
-//      — Apache 2.0 licensed, free) finds 478 points on the face each frame.
+//      - Apache 2.0 licensed, free) finds 478 points on the face each frame.
 //   3. A <canvas> on top draws the lips: the outer-lip ring of points is
 //      filled with the chosen shade at ~55% opacity in "multiply" mode,
-//      so the natural lip texture still shows through — like real try-on
+//      so the natural lip texture still shows through - like real try-on
 //      apps do it.
 //   4. Nothing is uploaded anywhere; the frames never leave the device.
 //
@@ -24,7 +24,7 @@ import { tryonShades } from "@/data/tryonShades";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
 
 // MediaPipe loads as an ES module from its CDN. The version MUST match a
-// version that actually exists on jsDelivr — check with:
+// version that actually exists on jsDelivr - check with:
 //   https://www.jsdelivr.com/package/npm/@mediapipe/tasks-vision
 // (0.10.20 is a published, stable version; the WASM engine and the JS
 // bundle must come from the same version.)
@@ -53,7 +53,7 @@ export default function TryOn() {
   const landmarkerRef = useRef(null);
   const rafRef = useRef(null);
   const streamRef = useRef(null);
-  // The shade currently applied — kept in a ref so the animation loop can
+  // The shade currently applied - kept in a ref so the animation loop can
   // read it without being restarted, plus state so the UI highlights it.
   const shadeRef = useRef(null);
   const [shade, setShade] = useState(null);
@@ -81,7 +81,7 @@ export default function TryOn() {
     const ctx = canvas.getContext("2d");
     ctx.save();
 
-    // Front cameras are mirrored — flip so it feels like a mirror
+    // Front cameras are mirrored - flip so it feels like a mirror
     const mirrored = video.dataset.facing === "user";
     if (mirrored) {
       ctx.translate(w, 0);
@@ -98,7 +98,7 @@ export default function TryOn() {
     }
     setFaceFound(true);
 
-    // Landmark coordinates are 0–1; scale to the canvas. They map to the
+    // Landmark coordinates are 0-1; scale to the canvas. They map to the
     // ORIGINAL (un-mirrored) video, so mirror the x for mirrored cameras.
     const toXY = (pt) => ({
       x: (mirrored ? 1 - pt.x : pt.x) * w,
@@ -284,7 +284,7 @@ export default function TryOn() {
         )}
       </div>
 
-      {/* shade picker — always visible, works even without the camera */}
+      {/* shade picker - always visible, works even without the camera */}
       <div className="tryon__shades">
         <p className="eyebrow">{t.tryon.pickShade}</p>
         <div className="tryon__swatches">

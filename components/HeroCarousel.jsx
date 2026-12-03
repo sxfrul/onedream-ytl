@@ -1,9 +1,9 @@
 "use client";
 
 // ==========================================================================
-// Hero carousel — the full-width sliding banner at the top.
+// Hero carousel - the full-width sliding banner at the top.
 // --------------------------------------------------------------------------
-// FEATURES (all hand-written, no library — so teammates can read it):
+// FEATURES (all hand-written, no library - so teammates can read it):
 //   * Auto-slides to the right every 5 seconds
 //   * Dots + arrows (arrows only on wider screens)
 //   * Swipe left/right on touch screens
@@ -13,7 +13,7 @@
 //
 // HOW THE SLIDING WORKS: all slides sit side by side in a flex row
 // (.hero__track). To show slide 2 we translate the whole row by
-// -200%. That's it — no clever code, just one transform.
+// -200%. That's it - no clever code, just one transform.
 // ==========================================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -25,12 +25,31 @@ import { heroSlides } from "@/data/heroSlides";
 const AUTO_SLIDE_MS = 5000; // how long each slide stays on screen
 const SWIPE_THRESHOLD_PX = 40; // finger must move this far to count as a swipe
 
-export default function HeroCarousel() {
+// Convert admin-uploaded banners (from the database) into the slide shape
+// the carousel renders: photo + tap-link, no text overlay. Screen-reader
+// text comes from the banner row itself.
+function bannersToSlides(banners) {
+  return banners.map((b) => ({
+    id: `banner-${b.id}`,
+    image: b.image_url,
+    href: b.link_url || "/",
+    alt: { en: b.alt_en || "Banner", bm: b.alt_bm || "Banner" },
+    focus: "center",
+    isBanner: true, // photo-only slide: no text, whole banner is the link
+  }));
+}
+
+export default function HeroCarousel({ banners = [] }) {
   const { t, language } = useLanguage();
+
+  // Staff-uploaded banners take over when any exist; otherwise the
+  // static slides (data/heroSlides.js) show - the site never looks broken.
+  const slides =
+    banners.length > 0 ? bannersToSlides(banners) : heroSlides;
 
   // Which slide is currently shown (0 = first)
   const [current, setCurrent] = useState(0);
-  const total = heroSlides.length;
+  const total = slides.length;
 
   // True while the user is hovering / touching → auto-slide pauses
   const [paused, setPaused] = useState(false);
@@ -115,11 +134,34 @@ export default function HeroCarousel() {
         // The whole row slides left by (current × 100)% to show a slide
         style={{ transform: `translateX(-${current * 100}%)` }}
       >
-        {heroSlides.map((slide, index) => {
-          // The slide's text comes from the translation dictionary;
-          // data/heroSlides.js only says which entry (textKey) to use.
-          const text = t.hero.slides[slide.textKey];
+        {slides.map((slide, index) => {
+          // Static slides carry text from the translation dictionary
+          // (data/heroSlides.js + t.hero.slides); admin banners are
+          // photo-only - the whole banner links where staff chose.
+          const text = slide.isBanner ? null : t.hero.slides[slide.textKey];
           const isActive = index === current;
+
+          // The slide content changes shape between the two kinds, so the
+          // inner layout is built separately.
+          const inner = slide.isBanner ? (
+            // Photo-only banner: a full-size link over the photo
+            <a className="hero__banner-link" href={slide.href} aria-label={slide.alt[language]} />
+          ) : (
+            <>
+              <div className="hero__scrim" aria-hidden="true" />
+              <div className="container">
+                <div className="hero__content">
+                  <span className="hero__eyebrow">{text.eyebrow}</span>
+                  <h2 className="hero__title">{text.title}</h2>
+                  <p className="hero__text">{text.text}</p>
+                  <a className="btn btn--primary" href={text.buttonHref}>
+                    {text.button}
+                  </a>
+                </div>
+              </div>
+            </>
+          );
+
           return (
             <div
               key={slide.id}
@@ -136,18 +178,9 @@ export default function HeroCarousel() {
                 priority={index === 0} // the first slide must load instantly
                 sizes="100vw"
                 style={{ objectPosition: slide.focus }}
+                unoptimized={slide.image.startsWith("http")} // storage-uploaded banners
               />
-              <div className="hero__scrim" aria-hidden="true" />
-              <div className="container">
-                <div className="hero__content">
-                  <span className="hero__eyebrow">{text.eyebrow}</span>
-                  <h2 className="hero__title">{text.title}</h2>
-                  <p className="hero__text">{text.text}</p>
-                  <a className="btn btn--primary" href={text.buttonHref}>
-                    {text.button}
-                  </a>
-                </div>
-              </div>
+              {inner}
             </div>
           );
         })}
@@ -173,9 +206,9 @@ export default function HeroCarousel() {
             ›
           </button>
 
-          {/* Dots — one per slide, the active one is filled in */}
+          {/* Dots - one per slide, the active one is filled in */}
           <div className="hero__dots">
-            {heroSlides.map((slide, index) => (
+            {slides.map((slide, index) => (
               <button
                 key={slide.id}
                 type="button"

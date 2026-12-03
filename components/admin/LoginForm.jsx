@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Staff login form — one shared email + password (created in Supabase).
+// Staff login form - one shared email + password (created in Supabase).
 // --------------------------------------------------------------------------
 // FLOW (deliberately simple and robust):
 //   1. The form POSTs to our own /api/auth route (same-origin, so no CORS
@@ -11,7 +11,7 @@
 //   3. The tokens are passed up to the admin page, which keeps them in
 //      React state for the browser session AND saves them to localStorage
 //      so staff stay logged in. Every /api/products call sends the token
-//      in the Authorization header explicitly — the page never depends on
+//      in the Authorization header explicitly - the page never depends on
 //      the Supabase client having restored its own session.
 // ==========================================================================
 
@@ -44,7 +44,7 @@ export default function LoginForm({ onLogin }) {
         return;
       }
 
-      // Hand the tokens to the admin page — it stores + uses them itself.
+      // Hand the tokens to the admin page - it stores + uses them itself.
       onLogin({
         accessToken: data.accessToken,
         refreshToken: data.refreshToken,

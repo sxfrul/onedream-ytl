@@ -1,12 +1,12 @@
 "use client";
 
 // ==========================================================================
-// Product detail page — /product/[id]
+// Product detail page - /product/[id]
 // --------------------------------------------------------------------------
 // A full page (not a modal) shown when a shopper clicks any product card.
 // Loads the product live from the database via lib/products.js and shows:
 // breadcrumb, big photo, brand, name, price, stock, and the WhatsApp
-// order button (the shop's real sales channel — no checkout).
+// order button (the shop's real sales channel - no checkout).
 // =========================================================================/
 
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { useParams } from "next/navigation";
 import { useLanguage, format } from "@/lib/i18n";
 import { getProductById, CATEGORY_IDS, salePrice } from "@/lib/products";
 import { whatsappLink } from "@/data/shopInfo";
+import CartButton from "@/components/CartButton";
 
 export default function ProductPage() {
   const params = useParams();
@@ -143,16 +144,22 @@ export default function ProductPage() {
 
             <p className="productpage__stock">{stock}</p>
 
-            <a
-              className="btn btn--whatsapp productpage__wa"
-              href={whatsappLink(waMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.catalogue.askWhatsApp}
-            </a>
+            {/* Add to cart (hidden when out of stock) + WhatsApp side by side */}
+            <div className="productpage__actions">
+              {product.stock_qty > 0 && (
+                <CartButton product={product} variant="page" />
+              )}
+              <a
+                className="btn btn--whatsapp productpage__wa"
+                href={whatsappLink(waMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.catalogue.askWhatsApp}
+              </a>
+            </div>
 
-            {/* Description — falls back to a friendly note when the
+            {/* Description - falls back to a friendly note when the
                 product has no description field (the DB schema doesn't
                 include one yet, so staff would need to add the column
                 and fill it in /admin for real text to appear).          */}

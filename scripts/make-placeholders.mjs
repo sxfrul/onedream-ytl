@@ -1,10 +1,10 @@
 // ==========================================================================
-// Placeholder image generator — run once, or again after deleting images.
+// Placeholder image generator - run once, or again after deleting images.
 //   node scripts/make-placeholders.mjs
 // Creates soft-toned PNG files (Blush & Cocoa shades) so the site looks
 // finished before Sarah's real photos are dropped in. Real photos should
 // REPLACE these files using the same filenames (see public/images/README.md).
-// No dependencies — uses only Node's built-in zlib.
+// No dependencies - uses only Node's built-in zlib.
 // ==========================================================================
 
 import { mkdirSync, writeFileSync } from "node:fs";

@@ -11,7 +11,7 @@ that, staff manage everything from the website's `/admin` page.
 2. Sign in with GitHub (easiest) or email.
 3. Click **New project**.
 4. Name it `beauteeq` (anything works).
-5. Generate a database password — save it somewhere safe (a password
+5. Generate a database password - save it somewhere safe (a password
    manager). You rarely need it again.
 6. Pick the region closest to Malaysia: **Southeast Asia (Singapore)**.
 7. Click **Create new project** and wait ~2 minutes.
@@ -24,7 +24,7 @@ that, staff manage everything from the website's `/admin` page.
 3. Open the file `supabase/schema.sql` from this project, copy ALL of it,
    and paste it into the editor.
 4. Click **Run** (bottom right). You should see "Success. No rows
-   returned" — that's good. It created:
+   returned" - that's good. It created:
    - the `products` table
    - security rules (public read, staff-only writes)
    - the `product-images` photo bucket
@@ -34,7 +34,7 @@ that, staff manage everything from the website's `/admin` page.
 1. In the sidebar, click **Authentication** → **Users**.
 2. Click **Add user** → **Create new user**.
 3. Enter the shared email, e.g. `staff@beauteeq.com` (it doesn't have to
-   be a real inbox — it's just a username), and a strong password.
+   be a real inbox - it's just a username), and a strong password.
    Share these with your mother's staff.
 4. Make sure **Auto Confirm User** is ON, then click **Create user**.
 
@@ -57,9 +57,9 @@ that, staff manage everything from the website's `/admin` page.
 
 1. Open <http://localhost:3000/admin>.
 2. Log in with the staff email + password from step 3.
-3. Click **+ Add product**, fill in one product (try discount 20% — watch
+3. Click **+ Add product**, fill in one product (try discount 20% - watch
    the "Customers pay" preview), upload a photo, save.
-4. Open <http://localhost:3000/makeup> — your product is there.
+4. Open <http://localhost:3000/makeup> - your product is there.
 5. Mark a product **Best Seller** in the admin → it appears on the
    homepage row.
 
@@ -68,23 +68,23 @@ that, staff manage everything from the website's `/admin` page.
 Add the same two values in the Vercel dashboard:
 **Project → Settings → Environment Variables**, one named
 `NEXT_PUBLIC_SUPABASE_URL`, the other `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-then redeploy. (`.env.local` stays on your laptop only — never commit it.)
+then redeploy. (`.env.local` stays on your laptop only - never commit it.)
 
 ## Troubleshooting
 
-- **"Supabase is not configured" warning in the console** —
+- **"Supabase is not configured" warning in the console** -
   `.env.local` missing/empty, or dev server not restarted after creating it.
-- **Login says wrong email/password** — check Authentication → Users; the
+- **Login says wrong email/password** - check Authentication → Users; the
   user must exist and be confirmed.
-- **Saving fails in the admin** — you probably skipped running
+- **Saving fails in the admin** - you probably skipped running
   `supabase/schema.sql` (step 2); the table or permissions are missing.
-- **Uploaded photos don't show** — run the storage part of schema.sql
+- **Uploaded photos don't show** - run the storage part of schema.sql
   (it's included in the same file; running it twice is safe).
 
 ## Is this secure?
 
-- The two values in `.env.local` are *public by design* — Supabase's
+- The two values in `.env.local` are *public by design* - Supabase's
   security is the row-level rules we set up: anyone can read products,
   but only a logged-in staff user can change them. Never put the
-  `service_role` key in the website — that one IS secret.
+  `service_role` key in the website - that one IS secret.
 - Passwords are checked by Supabase, never stored in our code.
