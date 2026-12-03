@@ -20,6 +20,7 @@ import LoginForm from "@/components/admin/LoginForm";
 import ProductTable from "@/components/admin/ProductTable";
 import ProductForm from "@/components/admin/ProductForm";
 import BannerManager from "@/components/admin/BannerManager";
+import OrderManager from "@/components/admin/OrderManager";
 
 // localStorage keys for the staff session
 const TOKEN_KEY = "beauteeq-admin-token";
@@ -212,7 +213,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* tab switcher: Products | Banners */}
+        {/* tab switcher: Products | Banners | Orders */}
         <div className="admin-tabs" role="tablist" aria-label={t.admin.title}>
           <button
             type="button"
@@ -232,10 +233,21 @@ export default function AdminPage() {
           >
             {t.banners.tabTitle}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "orders"}
+            className={`admin-tabs__tab ${tab === "orders" ? "admin-tabs__tab--active" : ""}`}
+            onClick={() => setTab("orders")}
+          >
+            {t.orders.tabTitle}
+          </button>
         </div>
 
         {tab === "banners" ? (
           <BannerManager token={token} />
+        ) : tab === "orders" ? (
+          <OrderManager token={token} />
         ) : (
           <>
             {/* product manager (unchanged) */}
