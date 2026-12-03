@@ -2665,3 +2665,69 @@ button:focus-visible {
   gap: 0.6rem;
   margin: 1rem 0 1.5rem;
 }
+
+/* ===== Payment choice (checkout) ============================================== */
+
+.cart-payment {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cart-payment legend {
+  font-weight: 600;
+  font-size: var(--fs-small);
+  margin-bottom: 0.3rem;
+}
+
+.cart-payment__option {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--color-rose-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.cart-payment__option:hover {
+  border-color: var(--color-rose-gold);
+}
+
+.cart-payment__option--active {
+  border-color: var(--color-rose-gold);
+  background-color: var(--color-cream);
+}
+
+.cart-payment__option input {
+  margin-top: 0.3rem;
+  accent-color: var(--color-rose-gold);
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.cart-payment__option span {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Payment chip in the admin order cards */
+.order-card__payment {
+  display: inline-block;
+  margin-left: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-sand);
+  color: var(--color-cocoa);
+}
+
+.order-card__payment--wa {
+  background-color: #e2f4e8;
+  color: #1c6b3c;
+}

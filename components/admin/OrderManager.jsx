@@ -11,8 +11,13 @@
 // The parent (admin page) passes `token` for authenticated API calls.
 // ==========================================================================
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage, format } from "@/lib/i18n";
+import {
+  customerConfirmMessage,
+  customerCompletedMessage,
+  customerCancelledMessage,
+} from "@/lib/orderMessages";
 
 // Turn a local phone (012-3456789) into the wa.me format (60123456789)
 function customerWaLink(phone, message) {
@@ -63,6 +68,85 @@ export default function OrderManager({ token }) {
     if (token) loadOrders();
   }, [token, loadOrders]);
 
+  // --- new-order chime ---------------------------------------------------------
+  // The tab checks for new orders every 20 seconds while staff are on the
+  // Orders tab. When an order with status "new" appears that wasn't there
+  // before, a chime plays. (Real-time push would need a paid service;
+  // simple polling fits a small shop perfectly.)
+  const knownNewOrderIds = useRef(new Set());
+
+  // Remember the "new" orders from the FIRST load so the chime doesn't
+  // fire for orders that already existed when the tab was opened.
+  useEffect(() => {
+    if (orders.length > 0 && knownNewOrderIds.current.size === 0 && !firstLoadDone.current) {
+      orders.forEach((o) => {
+        if (o.status === "new") knownNewOrderIds.current.add(o.id);
+      });
+      firstLoadDone.current = true;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders]);
+
+  const firstLoadDone = useRef(false);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const checkForNewOrders = async () => {
+      try {
+        const res = await fetch("/api/orders?admin=1", { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Find "new" orders we haven't seen before
+        const freshNew = data.orders.filter(
+          (o) => o.status === "new" && !knownNewOrderIds.current.has(o.id)
+        );
+
+        if (firstLoadDone.current && freshNew.length > 0) {
+          // A genuinely new order arrived - chime + refresh the list!
+          freshNew.forEach((o) => knownNewOrderIds.current.add(o.id));
+          playChime();
+          setOrders(data.orders);
+        } else {
+          // No new ones - still update statuses quietly
+          setOrders(data.orders);
+        }
+      } catch {
+        // network hiccup - just try again next interval
+      }
+    };
+
+    const timer = setInterval(checkForNewOrders, 20000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  // Play a two-tone "ding-dong" chime with the Web Audio API (no sound
+  // file needed). Browsers require a user interaction (the staff login
+  // click) before audio can play - which staff always did to get here.
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const note = (freq, start, duration) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration);
+      };
+      note(880, 0, 0.25); // ding
+      note(1174, 0.18, 0.35); // dong (D6 - a pleasant doorbell pair)
+    } catch {
+      // audio blocked - the visual list still updates
+    }
+  }
+
   // --- status change ------------------------------------------------------------
   async function setStatus(order, status) {
     setBusy(true);
@@ -78,21 +162,12 @@ export default function OrderManager({ token }) {
     }
   }
 
-  // The WhatsApp message for a status (pre-filled; staff taps send)
+  // The WhatsApp message for a status (pre-filled; staff taps send).
+  // Built by lib/orderMessages.js with clear line-by-line formatting.
   function waMessageFor(order, status) {
-    if (status === "confirmed") {
-      return format(t.orders.waConfirmed, {
-        name: order.customer_name,
-        id: order.id,
-        total: Number(order.total).toFixed(2),
-      });
-    }
-    if (status === "completed") {
-      return format(t.orders.waCompleted, { name: order.customer_name, id: order.id });
-    }
-    if (status === "cancelled") {
-      return format(t.orders.waCancelled, { name: order.customer_name, id: order.id });
-    }
+    if (status === "confirmed") return customerConfirmMessage(order, t);
+    if (status === "completed") return customerCompletedMessage(order);
+    if (status === "cancelled") return customerCancelledMessage(order);
     return "";
   }
 
@@ -124,6 +199,7 @@ export default function OrderManager({ token }) {
         <div>
           <h1 className="admin-bar__title">{t.orders.title}</h1>
           <p className="admin-form__hint">{t.orders.intro}</p>
+          <p className="admin-form__hint">🔔 {t.orders.soundHint}</p>
         </div>
       </div>
 
@@ -152,7 +228,15 @@ export default function OrderManager({ token }) {
               <div className="order-card__summary">
                 <div>
                   <strong>{order.customer_name}</strong>
-                  <span className="order-card__phone">{order.customer_phone}</span>
+                  <span className="order-card__phone">
+                    {order.customer_phone}
+                    {/* Payment method chip so staff instantly know the flow */}
+                    <span className={`order-card__payment ${order.payment_method === "via_whatsapp" ? "order-card__payment--wa" : ""}`}>
+                      {order.payment_method === "via_whatsapp"
+                        ? `💳 ${t.orders.paymentViaWhatsapp}`
+                        : `💵 ${t.orders.paymentInStore}`}
+                    </span>
+                  </span>
                 </div>
                 <span className="order-card__total">
                   {t.featured.currencySymbol}
