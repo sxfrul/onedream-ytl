@@ -61,9 +61,17 @@ create policy "Staff can delete orders"
 -- ---------------------------------------------------------------------------
 -- 3. PRIVILEGES - required for the API (the grants lesson)
 -- ---------------------------------------------------------------------------
+-- 3. PRIVILEGES - required for the API (the grants lesson)
+--    These MUST run; without them checkout fails with
+--    "permission denied for table orders". Safe to run again any time.
+-- ---------------------------------------------------------------------------
 -- anon (the website) can ONLY insert.
 grant insert on public.orders to anon;
--- authenticated (staff) can read and update. (Delete left to the dashboard.)
-grant select, update on public.orders to authenticated;
+-- authenticated (staff) can read, update, and delete.
+grant select, update, delete on public.orders to authenticated;
 -- The insert needs the id sequence too, so the API can return the order no.
 grant usage, select on sequence public.orders_id_seq to anon, authenticated;
+
+-- Also ensure the sequence exists in the default grant shape Postgres
+-- expects after an ALTER TABLE (harmless if already correct).
+alter sequence public.orders_id_seq owned by public.orders.id;
