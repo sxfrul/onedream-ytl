@@ -4,6 +4,7 @@
 
 import { Playfair_Display, Jost } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
+import { CartProvider } from "@/lib/cart";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import "./globals.css";
@@ -35,13 +36,15 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${playfair.variable} ${jost.variable}`}>
       <body>
         <LanguageProvider>
-          {/* Skip link: hidden until focused - keyboard users jump to content */}
-          <a href="#main" className="visually-hidden">
-            Skip to content
-          </a>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
+          <CartProvider>
+            {/* Skip link: hidden until focused - keyboard users jump to content */}
+            <a href="#main" className="visually-hidden">
+              Skip to content
+            </a>
+            <Header />
+            <main id="main">{children}</main>
+            <Footer />
+          </CartProvider>
         </LanguageProvider>
       </body>
     </html>
