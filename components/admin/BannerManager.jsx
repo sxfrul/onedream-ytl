@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// BannerManager — the "Banners" tab of the admin page.
+// BannerManager - the "Banners" tab of the admin page.
 // --------------------------------------------------------------------------
 // Staff use it to control the big photos at the top of the homepage:
 //   * upload a photo (seasonal: Raya, Gawai, everyday)
@@ -226,7 +226,7 @@ export default function BannerManager({ token }) {
 }
 
 // ===========================================================================
-// BannerForm — add or edit one banner (photo + link + active toggle)
+// BannerForm - add or edit one banner (photo + link + active toggle)
 // ===========================================================================
 function BannerForm({ initial, onCancel, onSaved, authHeaders }) {
   const { t } = useLanguage();

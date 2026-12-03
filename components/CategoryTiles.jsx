@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Category tiles — Makeup (big), then Skincare, Fragrance, Shoes, Bags.
+// Category tiles - Makeup (big), then Skincare, Fragrance, Shoes, Bags.
 // Text comes from i18n; photos + counts come from data/categories.js.
 // ==========================================================================
 
@@ -57,7 +57,7 @@ export default function CategoryTiles() {
           ))}
         </div>
 
-        {/* Try-on CTA — the fun feature; sits right under the categories */}
+        {/* Try-on CTA - the fun feature; sits right under the categories */}
         <div className="tryon-cta">
           <Link href="/tryon" className="btn btn--outline">
             💄 {t.tryon.ctaShort}

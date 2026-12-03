@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Catalogue page — /makeup, /skincare, /fragrance, /shoes, /bags.
+// Catalogue page - /makeup, /skincare, /fragrance, /shoes, /bags.
 // One dynamic route renders ALL five categories from this single file:
 // the category comes from the URL ([category]).
 //
@@ -99,7 +99,7 @@ export default function CataloguePage() {
     return list;
   }, [products, applied, sort]);
 
-  // Cheapest and priciest effective price in this category — the range
+  // Cheapest and priciest effective price in this category - the range
   // slider's limits. Rounded to whole ringgit for friendlier thumbs.
   const priceBounds = useMemo(() => {
     const prices = products.map((p) => salePrice(p.price, p.discount_percent));
@@ -200,7 +200,7 @@ export default function CataloguePage() {
             onChange={(e) => setMinDraft(e.target.value)}
           />
           <span className="catfilters__pricerange-dash" aria-hidden="true">
-            –
+            -
           </span>
           <input
             className="catfilters__input"
@@ -215,7 +215,7 @@ export default function CataloguePage() {
           />
         </div>
 
-        {/* Dual-thumb range slider — dragging updates the fields above */}
+        {/* Dual-thumb range slider - dragging updates the fields above */}
         <div className="catfilters__slider">
           <div className="catfilters__slider-rail" aria-hidden="true" />
           <div className="catfilters__slider-fill" style={{ left: `${((sliderMin - priceBounds.low) / (priceBounds.high - priceBounds.low)) * 100}%`, right: `${100 - ((sliderMax - priceBounds.low) / (priceBounds.high - priceBounds.low)) * 100}%` }} />
@@ -303,7 +303,7 @@ export default function CataloguePage() {
 
         {products.length > 0 && (
           <div className="catlayout">
-            {/* Desktop sidebar — always visible from 48rem up */}
+            {/* Desktop sidebar - always visible from 48rem up */}
             <aside className="catlayout__side">{filterPanel}</aside>
 
             <div className="catlayout__main">

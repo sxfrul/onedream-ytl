@@ -1,7 +1,7 @@
 // ==========================================================================
-// PROMOTIONS — the "This week's promotions" section.
+// PROMOTIONS - the "This week's promotions" section.
 // --------------------------------------------------------------------------
-// STAFF GUIDE — how to add or change a promotion:
+// STAFF GUIDE - how to add or change a promotion:
 //   1. Copy one block below, give it a new `id` (any unique name).
 //   2. Put a photo in public/images/promotions/ and set `image`.
 //   3. Add the promotion's title + description to BOTH
@@ -52,6 +52,6 @@ export const promotions = [
       bm: "Beg tangan pilihan bulan ini",
     },
     badge: "freeshipping",
-    endsAt: null, // no end date — shows "While stocks last"
+    endsAt: null, // no end date - shows "While stocks last"
   },
 ];

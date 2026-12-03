@@ -1,12 +1,12 @@
 "use client";
 
 // ==========================================================================
-// Product detail page — /product/[id]
+// Product detail page - /product/[id]
 // --------------------------------------------------------------------------
 // A full page (not a modal) shown when a shopper clicks any product card.
 // Loads the product live from the database via lib/products.js and shows:
 // breadcrumb, big photo, brand, name, price, stock, and the WhatsApp
-// order button (the shop's real sales channel — no checkout).
+// order button (the shop's real sales channel - no checkout).
 // =========================================================================/
 
 import { useEffect, useState } from "react";
@@ -152,7 +152,7 @@ export default function ProductPage() {
               {t.catalogue.askWhatsApp}
             </a>
 
-            {/* Description — falls back to a friendly note when the
+            {/* Description - falls back to a friendly note when the
                 product has no description field (the DB schema doesn't
                 include one yet, so staff would need to add the column
                 and fill it in /admin for real text to appear).          */}

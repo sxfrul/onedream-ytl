@@ -1,9 +1,9 @@
 "use client";
 
 // ==========================================================================
-// Hero carousel — the full-width sliding banner at the top.
+// Hero carousel - the full-width sliding banner at the top.
 // --------------------------------------------------------------------------
-// FEATURES (all hand-written, no library — so teammates can read it):
+// FEATURES (all hand-written, no library - so teammates can read it):
 //   * Auto-slides to the right every 5 seconds
 //   * Dots + arrows (arrows only on wider screens)
 //   * Swipe left/right on touch screens
@@ -13,7 +13,7 @@
 //
 // HOW THE SLIDING WORKS: all slides sit side by side in a flex row
 // (.hero__track). To show slide 2 we translate the whole row by
-// -200%. That's it — no clever code, just one transform.
+// -200%. That's it - no clever code, just one transform.
 // ==========================================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,7 +43,7 @@ export default function HeroCarousel({ banners = [] }) {
   const { t, language } = useLanguage();
 
   // Staff-uploaded banners take over when any exist; otherwise the
-  // static slides (data/heroSlides.js) show — the site never looks broken.
+  // static slides (data/heroSlides.js) show - the site never looks broken.
   const slides =
     banners.length > 0 ? bannersToSlides(banners) : heroSlides;
 
@@ -137,7 +137,7 @@ export default function HeroCarousel({ banners = [] }) {
         {slides.map((slide, index) => {
           // Static slides carry text from the translation dictionary
           // (data/heroSlides.js + t.hero.slides); admin banners are
-          // photo-only — the whole banner links where staff chose.
+          // photo-only - the whole banner links where staff chose.
           const text = slide.isBanner ? null : t.hero.slides[slide.textKey];
           const isActive = index === current;
 
@@ -206,7 +206,7 @@ export default function HeroCarousel({ banners = [] }) {
             ›
           </button>
 
-          {/* Dots — one per slide, the active one is filled in */}
+          {/* Dots - one per slide, the active one is filled in */}
           <div className="hero__dots">
             {slides.map((slide, index) => (
               <button

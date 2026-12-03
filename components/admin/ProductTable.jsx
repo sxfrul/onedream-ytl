@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Product table — the staff's main view: search, category filter, and one
+// Product table - the staff's main view: search, category filter, and one
 // row per product with price/stock/status at a glance.
 // On phones it turns into stacked cards (see globals.css).
 // ==========================================================================

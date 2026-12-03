@@ -1,13 +1,13 @@
 "use client";
 
 // ==========================================================================
-// Featured products — the "Best Sellers" row on the landing page.
+// Featured products - the "Best Sellers" row on the landing page.
 // --------------------------------------------------------------------------
 // The products now come LIVE from the database via getBestSellers(), so
 // staff marking a product "Best Seller" in /admin changes this section.
 // While the database is not configured (or if it hiccups), the sample
 // products from data/featuredProducts.js are shown instead, with a small
-// note — the page never looks broken.
+// note - the page never looks broken.
 // ==========================================================================
 
 import { useEffect, useState } from "react";

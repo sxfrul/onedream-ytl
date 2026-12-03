@@ -1,14 +1,14 @@
 "use client";
 
 // ==========================================================================
-// /admin — the staff page.
+// /admin - the staff page.
 // --------------------------------------------------------------------------
 // HOW LOGIN WORKS HERE (simple + robust):
 //   * LoginForm POSTs to /api/auth and receives the staff session tokens.
 //   * We keep the ACCESS TOKEN in React state + localStorage, and attach
 //     it as an Authorization header on EVERY /api/products call. The page
 //     does not depend on the Supabase browser client or its session
-//     restore — one code path, no races.
+//     restore - one code path, no races.
 //   * "Remember me" = the token in localStorage; sessions last 1 hour, and
 //     /api/auth/refresh (called on load) renews an expired one.
 // ==========================================================================
@@ -60,7 +60,7 @@ export default function AdminPage() {
         return;
       }
       if (savedRefresh) {
-        // Access token expired — try to renew it with the refresh token.
+        // Access token expired - try to renew it with the refresh token.
         fetch("/api/auth", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -84,7 +84,7 @@ export default function AdminPage() {
         return;
       }
     } catch {
-      // localStorage unavailable — just show the login form
+      // localStorage unavailable - just show the login form
     }
     setAuthState("login");
   }, []);
@@ -95,7 +95,7 @@ export default function AdminPage() {
       localStorage.setItem(TOKEN_KEY, accessToken);
       localStorage.setItem(REFRESH_KEY, refreshToken);
     } catch {
-      // private mode — login still works for this page view
+      // private mode - login still works for this page view
     }
     setToken(accessToken);
     setAuthState("ready");
@@ -112,7 +112,7 @@ export default function AdminPage() {
     try {
       const res = await fetch("/api/products?admin=1", { headers: authHeaders() });
       if (res.status === 401) {
-        // session expired — forget it, back to login
+        // session expired - forget it, back to login
         try {
           localStorage.removeItem(TOKEN_KEY);
           localStorage.removeItem(REFRESH_KEY);

@@ -1,18 +1,18 @@
 /* ==========================================================================
-   Beauteeq by Sarah — Global Styles
+   Beauteeq by Sarah - Global Styles
    --------------------------------------------------------------------------
    HOW THIS FILE IS ORGANISED (for teammates):
-     1. Design tokens  — every colour, font size and spacing used on the site.
+     1. Design tokens  - every colour, font size and spacing used on the site.
                           Change a value here and it updates everywhere.
-     2. Base           — resets + defaults for the whole site.
-     3. Reusable bits  — buttons, section headers, containers.
-     4. Components     — one clearly-labelled block per section of the page
+     2. Base           - resets + defaults for the whole site.
+     3. Reusable bits  - buttons, section headers, containers.
+     4. Components     - one clearly-labelled block per section of the page
                           (header, hero, categories, ... footer).
    Class names follow BEM:  .hero__dot  =  "the dot inside the hero".
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. DESIGN TOKENS — the "Blush & Cocoa" palette
+   1. DESIGN TOKENS - the "Blush & Cocoa" palette
    -------------------------------------------------------------------------- */
 :root {
   /* Colours */
@@ -33,7 +33,7 @@
   --font-display: var(--font-playfair), Georgia, serif;
   --font-body: var(--font-jost), "Segoe UI", Arial, sans-serif;
 
-  /* Font sizes — mobile-first; bigger desktop sizes live in the media query */
+  /* Font sizes - mobile-first; bigger desktop sizes live in the media query */
   --fs-h1: clamp(2.1rem, 6vw, 4rem);       /* hero headline                 */
   --fs-h2: clamp(1.6rem, 4vw, 2.5rem);     /* section titles                */
   --fs-h3: 1.15rem;                        /* card titles                   */
@@ -46,10 +46,10 @@
   --radius: 0.75rem;
   --radius-pill: 999px;
 
-  /* Motion — one speed so the whole site feels consistent                  */
+  /* Motion - one speed so the whole site feels consistent                  */
   --transition: 0.3s ease;
 
-  /* Focus ring — visible for keyboard users                                */
+  /* Focus ring - visible for keyboard users                                */
   --focus-ring: 2px solid var(--color-rose-gold);
 }
 
@@ -120,7 +120,7 @@ button:focus-visible {
   }
 }
 
-/* Visually hidden text — read aloud by screen readers, invisible on screen.
+/* Visually hidden text - read aloud by screen readers, invisible on screen.
    Used to label icon-only buttons (e.g. the search icon).                  */
 .visually-hidden {
   position: absolute;
@@ -290,7 +290,7 @@ button:focus-visible {
   padding-block: 0.5rem;
 }
 
-/* Logo — the shop's image logo, sized to sit comfortably in the bar      */
+/* Logo - the shop's image logo, sized to sit comfortably in the bar      */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -307,7 +307,7 @@ button:focus-visible {
   color: var(--color-rose-gold);
 }
 
-/* Desktop navigation — hidden on mobile, where the burger shows instead   */
+/* Desktop navigation - hidden on mobile, where the burger shows instead   */
 .nav__list {
   display: none;
 }
@@ -318,7 +318,7 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-/* Underline that grows on hover — subtle, elegant */
+/* Underline that grows on hover - subtle, elegant */
 .nav__link {
   position: relative;
 }
@@ -398,7 +398,7 @@ button:focus-visible {
   color: var(--color-cream);
 }
 
-/* The active button's dark fill must follow the pill's rounded ends —
+/* The active button's dark fill must follow the pill's rounded ends -
    clipping alone isn't reliable, so round the end buttons explicitly.  */
 .lang-toggle__btn:first-child[aria-current="true"] {
   border-radius: var(--radius-pill) 0 0 var(--radius-pill);
@@ -926,7 +926,7 @@ button:focus-visible {
 }
 
 /* ==========================================================================
-   DESKTOP — one breakpoint at 48rem (768px) keeps things simple.
+   DESKTOP - one breakpoint at 48rem (768px) keeps things simple.
    Everything below only applies on tablet/desktop.
    ========================================================================== */
 @media (min-width: 48rem) {
@@ -992,7 +992,7 @@ button:focus-visible {
 
 /* ===== Admin (staff page) =================================================== */
 
-/* Login card — small, centred, feels like the rest of the site */
+/* Login card - small, centred, feels like the rest of the site */
 .admin-login {
   display: flex;
   align-items: center;
@@ -1185,7 +1185,7 @@ button:focus-visible {
   color: var(--color-white);
 }
 
-/* Add / edit product form — a modal-style panel */
+/* Add / edit product form - a modal-style panel */
 .admin-form {
   position: fixed;
   inset: 0;
@@ -1440,7 +1440,7 @@ button:focus-visible {
   flex-shrink: 0;
 }
 
-/* "Price (RM)" — the unit sits smaller next to the bold label */
+/* "Price (RM)" - the unit sits smaller next to the bold label */
 .catfilters__label-unit {
   font-weight: 400;
   color: rgba(61, 43, 36, 0.7);
@@ -1490,7 +1490,7 @@ button:focus-visible {
   background: none;
 }
 
-/* The inputs' own tracks are invisible — the divs below draw the rails */
+/* The inputs' own tracks are invisible - the divs below draw the rails */
 .catfilters__slider-track::-webkit-slider-runnable-track {
   height: 3px;
   background: transparent;
@@ -1532,7 +1532,7 @@ button:focus-visible {
 }
 
 /* The max thumb's input sits after the min one in the DOM, so it stacks
-   above — but when both thumbs meet at the same spot the min thumb must
+   above - but when both thumbs meet at the same spot the min thumb must
    stay grabbable, hence the explicit z-index ordering here too. Both
    inputs sit above the rail/fill divs so the thumbs render on top.     */
 .catfilters__slider-track {

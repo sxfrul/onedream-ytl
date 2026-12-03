@@ -1,10 +1,10 @@
 // ==========================================================================
-// The landing page. It simply puts the sections in order — each section
+// The landing page. It simply puts the sections in order - each section
 // (header, footer) is added around every page automatically by
 // app/layout.js, so future pages stay this short too.
 //
 // The hero banners are fetched here (server-side) so the first paint has
-// them. When no banners exist yet — or the database is unreachable — the
+// them. When no banners exist yet - or the database is unreachable - the
 // carousel falls back to the static slides in data/heroSlides.js.
 // ==========================================================================
 

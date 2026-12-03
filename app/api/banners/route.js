@@ -1,14 +1,14 @@
 // ==========================================================================
-// /api/banners — the admin page's bridge to the banners table.
+// /api/banners - the admin page's bridge to the banners table.
 // --------------------------------------------------------------------------
 //   GET    /api/banners?admin=1   → full list, STAFF ONLY
 //   POST   /api/banners           → create a banner,    STAFF ONLY
 //   PUT    /api/banners           → update by { id, … }, STAFF ONLY
 //   DELETE /api/banners?id=123    → delete,             STAFF ONLY
 //
-// The landing page does NOT use this route — it reads active banners
+// The landing page does NOT use this route - it reads active banners
 // directly with lib/products.js (public read). Only staff changes and the
-// full admin list pass through here, each re-checking the staff session —
+// full admin list pass through here, each re-checking the staff session -
 // the exact same security pattern as /api/products.
 // ==========================================================================
 
@@ -38,7 +38,7 @@ async function staffClient(request) {
   return { client };
 }
 
-// Fields the banner form may write (whitelist — everything else is dropped).
+// Fields the banner form may write (whitelist - everything else is dropped).
 const ALLOWED_FIELDS = ["image_url", "link_url", "alt_en", "alt_bm", "sort_order", "is_active"];
 
 function pickFields(body) {
@@ -50,7 +50,7 @@ function pickFields(body) {
 }
 
 // ---------------------------------------------------------------------------
-// GET — the full admin list (includes hidden banners)
+// GET - the full admin list (includes hidden banners)
 // ---------------------------------------------------------------------------
 export async function GET(request) {
   if (new URL(request.url).searchParams.get("admin") !== "1") {
@@ -75,7 +75,7 @@ export async function GET(request) {
 }
 
 // ---------------------------------------------------------------------------
-// POST — create a banner
+// POST - create a banner
 // ---------------------------------------------------------------------------
 export async function POST(request) {
   const auth = await staffClient(request);
@@ -103,7 +103,7 @@ export async function POST(request) {
 }
 
 // ---------------------------------------------------------------------------
-// PUT — update one banner ({ id, ...fields })
+// PUT - update one banner ({ id, ...fields })
 // ---------------------------------------------------------------------------
 export async function PUT(request) {
   const auth = await staffClient(request);
@@ -132,7 +132,7 @@ export async function PUT(request) {
 }
 
 // ---------------------------------------------------------------------------
-// DELETE — remove one banner (?id=123)
+// DELETE - remove one banner (?id=123)
 // ---------------------------------------------------------------------------
 export async function DELETE(request) {
   const auth = await staffClient(request);

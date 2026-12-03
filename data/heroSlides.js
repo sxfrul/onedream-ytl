@@ -1,10 +1,10 @@
 // ==========================================================================
-// HERO SLIDES — the big banner photos at the top of the landing page.
+// HERO SLIDES - the big banner photos at the top of the landing page.
 // --------------------------------------------------------------------------
 // HOW TO CHANGE THE PHOTOS (two options):
 //   1. Drop a new image into public/images/hero/ (same or new filename)
 //      and update `image` below. Wide photos (landscape) work best.
-//   2. Change the text via `textKey` — no, wait: all visible text is
+//   2. Change the text via `textKey` - no, wait: all visible text is
 //      translated, so the headline/sub/button for each slide live in
 //      lib/i18n/en.js and lib/i18n/bm.js under `hero.slides`.
 //      This file only says WHICH translation keys each slide uses.
@@ -12,7 +12,7 @@
 
 export const heroSlides = [
   {
-    // Slides are 0, 1, 2... — must match hero.slides in the i18n files.
+    // Slides are 0, 1, 2... - must match hero.slides in the i18n files.
     id: "new-season",
     textKey: 0,
 

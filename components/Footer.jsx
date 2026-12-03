@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// Footer — shop info, opening hours, contact and social links.
+// Footer - shop info, opening hours, contact and social links.
 // All facts (address, hours, links, WhatsApp number) come from
 // data/shopInfo.js; all labels come from the translation dictionaries.
 // ==========================================================================
@@ -10,7 +10,7 @@ import Image from "next/image";
 import { useLanguage, format } from "@/lib/i18n";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
 
-// Small inline social icons — no icon library needed.
+// Small inline social icons - no icon library needed.
 const socialIcons = {
   instagram: (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -62,7 +62,7 @@ export default function Footer() {
             <p className="footer__text">{t.footer.about}</p>
           </div>
 
-          {/* Visit us — the shop address */}
+          {/* Visit us - the shop address */}
           <div>
             <h3 className="footer__title">{t.footer.shopTitle}</h3>
             <ul className="footer__list">
@@ -85,7 +85,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact — WhatsApp number as plain text */}
+          {/* Contact - WhatsApp number as plain text */}
           <div>
             <h3 className="footer__title">{t.footer.contactTitle}</h3>
             <p className="footer__text footer__contact-line">
@@ -104,7 +104,7 @@ export default function Footer() {
               </a>
             </p>
 
-            {/* Social handles — same glyph + text style as the number */}
+            {/* Social handles - same glyph + text style as the number */}
             {shopInfo.social.map((item) => (
               <p key={item.icon} className="footer__text footer__contact-line">
                 {socialIcons[item.icon]}

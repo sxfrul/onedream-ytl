@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// ProductCard — one product tile used by the catalogue, search and landing
+// ProductCard - one product tile used by the catalogue, search and landing
 // pages. Shows photo, brand, name, sale price (crossed-out original when
 // discounted), stock badges and the Best Seller ribbon.
 //
@@ -10,7 +10,7 @@
 //
 // `href` (optional): overrides the default /product/[id] link target.
 // `variant` (optional): "boutique" (default, used on the landing page's
-// Best Sellers) or "minimal" — the flatter, MUJI-style tile used on the
+// Best Sellers) or "minimal" - the flatter, MUJI-style tile used on the
 // category pages (no card background, plain sans-serif name).
 // ==========================================================================
 

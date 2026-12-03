@@ -1,11 +1,11 @@
-# Beauteeq by Sarah — website
+# Beauteeq by Sarah - website
 
 A premium, mobile-first site for a Malaysian beauty boutique (makeup,
 skincare, shoes and bags), with English / Bahasa Melayu support, a public
 product catalogue, and a staff admin page for managing stock.
 
 Built with **Next.js** (App Router, plain JavaScript + JSX) and **no other
-frameworks** — one commented CSS file, hand-written components. Products
+frameworks** - one commented CSS file, hand-written components. Products
 live in a free **Supabase** database. Deployed free on Vercel.
 
 ## Run it locally
@@ -26,11 +26,11 @@ Until then the site shows sample products, so it never looks broken.
 | Page | What it is |
 | --- | --- |
 | `/` | Landing page (hero, categories, promotions, best sellers) |
-| `/makeup` … `/bags` | Public catalogue — live stock, prices, discounts |
-| `/admin` | Staff page — login once, then add/edit/delete products |
+| `/makeup` … `/bags` | Public catalogue - live stock, prices, discounts |
+| `/admin` | Staff page - login once, then add/edit/delete products |
 | product tap | Enlarged view with an **order via WhatsApp** button |
 
-## Project map — where to change things
+## Project map - where to change things
 
 | I want to change…                        | Open this file                          |
 | ---------------------------------------- | --------------------------------------- |
@@ -55,10 +55,10 @@ Never type visible words directly in a component. Add a key to
 1. Push this repo to GitHub.
 2. Go to [vercel.com/new](https://vercel.com/new), import the repo.
 3. Add the two Supabase values as Environment Variables (see
-   SUPABASE-SETUP.md step 6), then click Deploy — Vercel gives a free
+   SUPABASE-SETUP.md step 6), then click Deploy - Vercel gives a free
    `https://….vercel.app` link.
 
-`.env.local` stays on your laptop only — never commit it.
+`.env.local` stays on your laptop only - never commit it.
 
 ## Roadmap (not built yet, by design)
 

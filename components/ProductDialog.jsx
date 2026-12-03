@@ -1,7 +1,7 @@
 "use client";
 
 // ==========================================================================
-// ProductDialog — the enlarged view when a shopper taps a product card:
+// ProductDialog - the enlarged view when a shopper taps a product card:
 // big photo, name, price, stock, and the WhatsApp order button.
 // No checkout needed: the message is pre-filled with the product name and
 // price, so Sarah just replies in WhatsApp to close the sale.
@@ -102,7 +102,7 @@ export default function ProductDialog({ product, onClose }) {
 
           <p className="product-dialog__stock">{stock}</p>
 
-          {/* The buy button — WhatsApp is the shop's real sales channel */}
+          {/* The buy button - WhatsApp is the shop's real sales channel */}
           <a
             className="btn btn--whatsapp"
             href={whatsappLink(waMessage)}
