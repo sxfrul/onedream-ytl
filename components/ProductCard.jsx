@@ -18,6 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { salePrice } from "@/lib/products";
+import CartButton from "@/components/CartButton";
 
 export default function ProductCard({ product, href, variant }) {
   const { t, language } = useLanguage();
@@ -67,6 +68,9 @@ export default function ProductCard({ product, href, variant }) {
             {format(t.catalogue.lowStock, { count: stock })}
           </span>
         )}
+
+        {/* Quick add-to-cart (overlay button; out-of-stock hides it) */}
+        {stock > 0 && <CartButton product={product} variant="card" />}
       </div>
 
       <div className="product-card__body">

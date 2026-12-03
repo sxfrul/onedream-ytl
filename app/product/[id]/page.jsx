@@ -16,6 +16,7 @@ import { useParams } from "next/navigation";
 import { useLanguage, format } from "@/lib/i18n";
 import { getProductById, CATEGORY_IDS, salePrice } from "@/lib/products";
 import { whatsappLink } from "@/data/shopInfo";
+import CartButton from "@/components/CartButton";
 
 export default function ProductPage() {
   const params = useParams();
@@ -143,14 +144,20 @@ export default function ProductPage() {
 
             <p className="productpage__stock">{stock}</p>
 
-            <a
-              className="btn btn--whatsapp productpage__wa"
-              href={whatsappLink(waMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t.catalogue.askWhatsApp}
-            </a>
+            {/* Add to cart (hidden when out of stock) + WhatsApp side by side */}
+            <div className="productpage__actions">
+              {product.stock_qty > 0 && (
+                <CartButton product={product} variant="page" />
+              )}
+              <a
+                className="btn btn--whatsapp productpage__wa"
+                href={whatsappLink(waMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.catalogue.askWhatsApp}
+              </a>
+            </div>
 
             {/* Description - falls back to a friendly note when the
                 product has no description field (the DB schema doesn't

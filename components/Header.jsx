@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useLanguage } from "@/lib/i18n";
+import { useCart } from "@/lib/cart";
 import { shopInfo, whatsappLink } from "@/data/shopInfo";
 import { categories } from "@/data/categories";
 
@@ -24,6 +25,19 @@ const icons = {
       <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   ),
+  cart: (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 5h2l2.2 10.4a1.5 1.5 0 0 0 1.47 1.2h7.16a1.5 1.5 0 0 0 1.47-1.18L19.5 8.5H7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="10.5" cy="20" r="1.4" fill="currentColor" />
+      <circle cx="16.5" cy="20" r="1.4" fill="currentColor" />
+    </svg>
+  ),
   whatsapp: (
     // Official WhatsApp glyph path - white fill like the reference button
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
@@ -34,6 +48,7 @@ const icons = {
 
 export default function Header() {
   const { t, language, setLanguage } = useLanguage();
+  const { count } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
 
@@ -86,6 +101,22 @@ export default function Header() {
             onClick={() => router.push("/search")}
           >
             {icons.search}
+          </button>
+
+          {/* Cart - opens the /cart page, badge shows item count */}
+          <button
+            type="button"
+            className="icon-btn header__cart"
+            aria-label={t.cart.cartTitle}
+            title={t.cart.cartTitle}
+            onClick={() => router.push("/cart")}
+          >
+            {icons.cart}
+            {count > 0 && (
+              <span className="header__cart-badge" aria-hidden="true">
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </button>
 
           {/* EN / BM toggle. aria-current marks the active language. */}
@@ -146,7 +177,7 @@ export default function Header() {
         id="mobile-menu"
         className={`mobile-menu ${menuOpen ? "mobile-menu--open" : ""}`}
       >
-        {/* Search row on phones - a big target instead of the small icon */}
+        {/* Search + cart rows on phones - big targets instead of small icons */}
         <div className="mobile-menu__search">
           <button
             type="button"
@@ -157,6 +188,17 @@ export default function Header() {
             }}
           >
             {t.header.search}
+          </button>
+          <button
+            type="button"
+            className="btn btn--outline mobile-menu__search-btn"
+            onClick={() => {
+              setMenuOpen(false);
+              router.push("/cart");
+            }}
+          >
+            {t.cart.cartTitle}
+            {count > 0 ? ` (${count})` : ""}
           </button>
         </div>
 
