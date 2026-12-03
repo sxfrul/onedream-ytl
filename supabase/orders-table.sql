@@ -38,6 +38,16 @@ create policy "Public can place orders"
   on public.orders for insert
   with check (true);
 
+-- The checkout needs to read back the order NUMBER of the order it just
+-- created (for the confirmation screen). This policy allows reading an
+-- order ONLY during the first minute after it was created - after that,
+-- customer names/numbers are invisible to the public forever.
+grant select on public.orders to anon;
+drop policy if exists "anon sees only just-created order" on public.orders;
+create policy "anon sees only just-created order"
+  on public.orders for select
+  using (created_at > now() - interval '1 minute');
+
 -- Staff can do everything.
 drop policy if exists "Staff can view orders" on public.orders;
 create policy "Staff can view orders"
