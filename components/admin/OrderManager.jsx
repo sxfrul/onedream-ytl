@@ -205,136 +205,89 @@ export default function OrderManager({ token }) {
 
       {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
 
-      {!loadError && orders.length === 0 && (
-        <p className="admin-empty">{t.orders.empty}</p>
-      )}
+      {/* ---- split orders into "needs action" vs "finished" ---- */}
+      {(() => {
+        // Action needed: new + confirmed. Finished: completed + cancelled.
+        // Newest first within each group.
+        const needsAction = orders.filter(
+          (o) => o.status === "new" || o.status === "confirmed"
+        );
+        const finished = orders.filter(
+          (o) => o.status === "completed" || o.status === "cancelled"
+        );
 
-      {orders.length > 0 && (
-        <div className="order-list">
-          {orders.map((order) => (
-            <div key={order.id} className={`order-card order-card--${order.status}`}>
-              {/* header row: id, status, time */}
-              <div className="order-card__head">
-                <span className="order-card__id">
-                  {t.orders.orderId} #{order.id}
-                </span>
-                <span className={`pill ${STATUS_CLASSES[order.status] || ""}`}>
-                  {statusLabel(order.status)}
-                </span>
-                <span className="order-card__time">{placedAt(order)}</span>
-              </div>
-
-              {/* summary row: customer + total */}
-              <div className="order-card__summary">
-                <div>
-                  <strong>{order.customer_name}</strong>
-                  <span className="order-card__phone">
-                    {order.customer_phone}
-                    {/* Payment method chip so staff instantly know the flow */}
-                    <span className={`order-card__payment ${order.payment_method === "via_whatsapp" ? "order-card__payment--wa" : ""}`}>
-                      {order.payment_method === "via_whatsapp"
-                        ? `💳 ${t.orders.paymentViaWhatsapp}`
-                        : `💵 ${t.orders.paymentInStore}`}
-                    </span>
-                  </span>
+        return (
+          <>
+            {/* ============ NEEDS ACTION ============ */}
+            {needsAction.length > 0 && (
+              <div className="order-section">
+                <h2 className="order-section__title">
+                  ⏳ {t.orders.needsActionTitle}
+                  <span className="order-section__count">{needsAction.length}</span>
+                </h2>
+                <div className="order-list">
+                  {needsAction.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      busy={busy}
+                      t={t}
+                      isActionCard
+                      onBigAction={() =>
+                        setStatusAndNotify(order, order.status === "new" ? "confirmed" : "completed")
+                      }
+                      onCancel={() => setCancelling(order)}
+                      openOrder={openOrder}
+                      setOpenOrder={setOpenOrder}
+                      waMessageFor={waMessageFor}
+                      customerWaLink={customerWaLink}
+                      statusLabel={statusLabel}
+                      placedAt={placedAt}
+                    />
+                  ))}
                 </div>
-                <span className="order-card__total">
-                  {t.featured.currencySymbol}
-                  {Number(order.total).toFixed(2)}
-                </span>
               </div>
+            )}
 
-              {/* items preview (always visible - it's the whole point) */}
-              <ul className="order-card__items">
-                {(order.items || []).map((item, i) => (
-                  <li key={i}>
-                    {item.qty} × {item.name}
-                    <span className="order-card__item-price">
-                      {t.featured.currencySymbol}
-                      {(item.price * item.qty).toFixed(2)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            {/* Nothing waiting? A calm "all done" note */}
+            {!loadError && needsAction.length === 0 && finished.length > 0 && (
+              <p className="admin-empty">✅ {t.orders.emptyAction}</p>
+            )}
+            {!loadError && orders.length === 0 && (
+              <p className="admin-empty">{t.orders.empty}</p>
+            )}
 
-              {/* actions - which ones depend on the current status */}
-              <div className="order-card__actions">
-                {order.status === "new" && (
-                  <>
-                    <button
-                      className="btn btn--primary btn--small"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setStatusAndNotify(order, "confirmed")}
-                    >
-                      {t.orders.confirm}
-                    </button>
-                    <button
-                      className="btn btn--danger btn--small"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setCancelling(order)}
-                    >
-                      {t.orders.cancelOrder}
-                    </button>
-                  </>
-                )}
-                {order.status === "confirmed" && (
-                  <>
-                    <button
-                      className="btn btn--primary btn--small"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setStatusAndNotify(order, "completed")}
-                    >
-                      {t.orders.markCompleted}
-                    </button>
-                    <button
-                      className="btn btn--danger btn--small"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setCancelling(order)}
-                    >
-                      {t.orders.cancelOrder}
-                    </button>
-                  </>
-                )}
-                {(order.status === "completed" || order.status === "cancelled") && (
-                  <a
-                    className="btn btn--outline btn--small"
-                    href={customerWaLink(order.customer_phone, waMessageFor(order, order.status))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t.orders.sendWhatsApp}
-                  </a>
-                )}
-              </div>
-
-              {/* after a status change: the WhatsApp link for the customer */}
-              {openOrder === order.id && order.status !== "new" && (
-                <div className="order-card__notify">
-                  <a
-                    className="btn btn--whatsapp btn--small"
-                    href={customerWaLink(order.customer_phone, waMessageFor(order, order.status))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t.orders.sendWhatsApp}
-                  </a>
-                  <button
-                    className="btn btn--outline btn--small"
-                    type="button"
-                    onClick={() => setOpenOrder(null)}
-                  >
-                    {t.orders.closeDetails}
-                  </button>
+            {/* ============ FINISHED ============ */}
+            {finished.length > 0 && (
+              <details className="order-finished">
+                <summary className="order-section__title order-section__title--done">
+                  📦 {t.orders.finishedTitle}
+                  <span className="order-section__count">{finished.length}</span>
+                </summary>
+                <div className="order-list">
+                  {finished.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      busy={busy}
+                      t={t}
+                      isActionCard={false}
+                      onBigAction={() => {}}
+                      onCancel={() => {}}
+                      openOrder={openOrder}
+                      setOpenOrder={setOpenOrder}
+                      waMessageFor={waMessageFor}
+                      customerWaLink={customerWaLink}
+                      statusLabel={statusLabel}
+                      placedAt={placedAt}
+                    />
+                  ))}
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+              </details>
+            )}
+          </>
+        );
+      })()}
 
       {/* cancel confirmation */}
       {cancelling && (
@@ -362,6 +315,120 @@ export default function OrderManager({ token }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===========================================================================
+// OrderCard - one order. In the "needs action" section it shows ONE big
+// button (confirm for new orders, picked-up for confirmed orders) + a small
+// cancel link. In the "finished" section it's compact, read-only.
+// ===========================================================================
+function OrderCard({
+  order,
+  busy,
+  t,
+  isActionCard,
+  onBigAction,
+  onCancel,
+  openOrder,
+  setOpenOrder,
+  waMessageFor,
+  customerWaLink,
+  statusLabel,
+  placedAt,
+}) {
+  const isNew = order.status === "new";
+  const isConfirmed = order.status === "confirmed";
+  const payViaWa = order.payment_method === "via_whatsapp";
+
+  return (
+    <div className={`order-card order-card--${order.status}`}>
+      {/* header row: id, status, time */}
+      <div className="order-card__head">
+        <span className="order-card__id">
+          #{order.id}
+        </span>
+        <span className={`pill ${STATUS_CLASSES[order.status] || ""}`}>
+          {statusLabel(order.status)}
+        </span>
+        <span className="order-card__time">{placedAt(order)}</span>
+      </div>
+
+      {/* customer + total */}
+      <div className="order-card__summary">
+        <div>
+          <strong>{order.customer_name}</strong>
+          <span className="order-card__phone">{order.customer_phone}</span>
+        </div>
+        <span className="order-card__total">
+          {t.featured.currencySymbol}
+          {Number(order.total).toFixed(2)}
+        </span>
+      </div>
+
+      {/* payment guidance - plain words for what staff should do */}
+      {isActionCard && (
+        <div className={`order-card__payguide ${payViaWa ? "order-card__payguide--wa" : ""}`}>
+          {payViaWa ? `💳 ${t.orders.chipSendQr}` : `💵 ${t.orders.chipPaidAtStore}`}
+        </div>
+      )}
+
+      {/* items */}
+      <ul className="order-card__items">
+        {(order.items || []).map((item, i) => (
+          <li key={i}>
+            {item.qty} × {item.name}
+            <span className="order-card__item-price">
+              {t.featured.currencySymbol}
+              {(item.price * item.qty).toFixed(2)}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {/* ---- the ONE big button (only in the action section) ---- */}
+      {isActionCard && (
+        <div className="order-card__big-actions">
+          <button
+            className="btn btn--primary order-card__big-btn"
+            type="button"
+            disabled={busy}
+            onClick={onBigAction}
+          >
+            {isNew ? `✓ ${t.orders.bigConfirm}` : t.orders.bigPickedUp}
+          </button>
+          <button
+            className="order-card__cancel-link"
+            type="button"
+            onClick={onCancel}
+          >
+            {t.orders.cancelOrder}
+          </button>
+        </div>
+      )}
+
+      {/* WhatsApp link after a status change - big, obvious, then hidden */}
+      {openOrder === order.id && (isConfirmed || order.status === "completed" || order.status === "cancelled") && (
+        <div className="order-card__notify">
+          <p className="admin-form__hint">{t.orders.sentHint}:</p>
+          <a
+            className="btn btn--whatsapp order-card__big-btn"
+            href={customerWaLink(order.customer_phone, waMessageFor(order, order.status))}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.orders.sendWhatsApp}
+          </a>
+          <button
+            className="order-card__cancel-link"
+            type="button"
+            onClick={() => setOpenOrder(null)}
+          >
+            {t.orders.closeDetails}
+          </button>
         </div>
       )}
     </div>
