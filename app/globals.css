@@ -221,10 +221,8 @@ button:focus-visible {
   color: var(--color-cream);
 }
 
-/* WhatsApp button (header, hero, mobile menu, footer).
-   Matches the reference: white glyph + normal-case label, roomy pill.
-   In the header it shares the icon buttons' 2.5rem height; elsewhere
-   the padding below keeps its usual pill shape.                        */
+/* WhatsApp button (hero, mobile menu, footer).
+   Matches the reference: white glyph + normal-case label, roomy pill. */
 .btn--whatsapp {
   background-color: #25d366; /* WhatsApp brand green */
   color: #ffffff;
@@ -236,17 +234,36 @@ button:focus-visible {
 }
 
 /* Reference-style CTA: normal case, bigger text, wide pill */
-.footer__whatsapp,
-.header__whatsapp {
+.footer__whatsapp {
   font-size: 1.05rem;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 }
+/* Floating WhatsApp CTA pinned to the bottom-right of every page.
+   Round green bubble with just the WhatsApp glyph, wrapped in a soft
+   pale halo (ring) like the reference.                              */
+.whatsapp-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 60; /* above the sticky header (50) */
+  width: 4.25rem;
+  height: 4.25rem;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
 
-.header__whatsapp {
-  padding: 0 1.4rem;
-  min-height: 2.5rem;
+/* Soft pale-green halo around the bubble */
+.whatsapp-float::before {
+  content: "";
+  position: absolute;
+  inset: -0.55rem;
+  border-radius: 50%;
+  background-color: rgba(37, 211, 102, 0.25);
+  z-index: -1;
 }
 
 /* WhatsApp number line in the footer: glyph + phone number as text */
@@ -406,11 +423,6 @@ button:focus-visible {
 
 .lang-toggle__btn:last-child[aria-current="true"] {
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-}
-
-/* WhatsApp button hidden on the smallest screens; appears from 30rem up   */
-.header__whatsapp {
-  display: none;
 }
 
 /* Mobile menu (burger) ---------------------------------------------------- */
@@ -946,10 +958,6 @@ button:focus-visible {
     display: none;
   }
 
-  .header__whatsapp {
-    display: inline-flex;
-  }
-
   /* Hero arrows become visible */
   .hero__arrow {
     display: inline-flex;
@@ -1193,6 +1201,15 @@ button:focus-visible {
   overflow-y: auto;
   background-color: rgba(61, 43, 36, 0.45);
   padding: 2rem 1rem;
+  display: flex; /* center the panel; falls back to top-aligned scroll when taller than the screen */
+  align-items: flex-start;
+  justify-content: center;
+}
+
+@media (min-height: 45rem) {
+  .admin-form {
+    align-items: center;
+  }
 }
 
 .admin-form__panel {
@@ -1204,6 +1221,196 @@ button:focus-visible {
   box-shadow: 0 12px 40px rgba(61, 43, 36, 0.25);
 }
 
+/* Split product modal: photo/visibility column + details column */
+.admin-form__panel--split {
+  max-width: 56rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column-reverse; /* details first on phones */
+  gap: 1.25rem;
+  background-color: #f4f5f7; /* light grey canvas behind the cards */
+}
+
+@media (min-width: 60rem) {
+  .admin-form__panel--split {
+    flex-direction: row; /* photo column left, details right on desktop */
+    align-items: flex-start;
+  }
+
+  .admin-form__panel--split .admin-form__side {
+    flex: 0 0 16rem;
+    position: sticky;
+    top: 1.25rem;
+  }
+}
+
+.admin-form__side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.admin-form__main {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.admin-form__side .admin-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.admin-card__gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-card__cover {
+  position: relative;
+  border: 1px solid var(--color-sand);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background-color: var(--color-sand);
+}
+
+.admin-card__cover-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.admin-card__cover-badge {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  background-color: var(--color-white);
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(61, 43, 36, 0.18);
+}
+
+.admin-card__replace {
+  border: 1px dashed var(--color-rose);
+  border-radius: var(--radius);
+  background-color: transparent;
+  padding: 0.55rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-cocoa);
+  cursor: pointer;
+}
+
+.admin-card__replace:hover {
+  background-color: var(--color-cream);
+}
+
+/* Dashed "+" tile shown when no photo yet */
+.admin-card__add-tile {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--color-rose);
+  border-radius: var(--radius);
+  background-color: var(--color-cream);
+  color: var(--color-rose);
+  font-size: 2.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-card__add-tile:hover {
+  background-color: var(--color-sand);
+}
+
+/* Banner variant: 16:9 tiles instead of square */
+.admin-card__cover--wide .admin-card__cover-img,
+.admin-card__cover-img--banner {
+  aspect-ratio: 16 / 9;
+}
+
+.admin-card__add-tile--banner {
+  aspect-ratio: 16 / 9;
+}
+
+.admin-card__title {
+  font-size: 1.05rem;
+  margin-bottom: 0.3rem;
+}
+
+.admin-card__text {
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.65);
+  margin-bottom: 0.75rem;
+}
+
+/* Toggle rows styled like switches (checkbox + label) */
+.admin-card__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: 0.35rem 0;
+  cursor: pointer;
+}
+
+.admin-card__toggle input[type="checkbox"] {
+  width: 2.4rem;
+  height: 1.3rem;
+  appearance: none;
+  border-radius: 999px;
+  background-color: var(--color-sand);
+  position: relative;
+  cursor: pointer;
+  transition: background-color var(--transition);
+  flex-shrink: 0;
+}
+
+.admin-card__toggle input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background-color: var(--color-white);
+  transition: transform var(--transition);
+}
+
+.admin-card__toggle input[type="checkbox"]:checked {
+  background-color: #2563eb;
+}
+
+.admin-card__toggle input[type="checkbox"]:checked::after {
+  transform: translateX(1.1rem);
+}
+
+.admin-form__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-form__subtitle {
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.65);
+  margin-top: 0.15rem;
+}
+
 .admin-form__title {
   font-size: 1.4rem;
   margin-bottom: 1.25rem;
@@ -1213,6 +1420,12 @@ button:focus-visible {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
+}
+
+/* Login form: keep email + password stacked even on desktop.
+   Extra specificity so it beats the two-column desktop rule below.  */
+.admin-login .admin-form__grid--stacked {
+  grid-template-columns: 1fr;
 }
 
 .admin-form__field label {
@@ -2284,13 +2497,6 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   z-index: 1;
-}
-
-/* WhatsApp button appears in the header once there is room (≥30rem)      */
-@media (min-width: 30rem) {
-  .header__whatsapp {
-    display: inline-flex;
-  }
 }
 
 /* ===== Cart page (/cart) ==================================================== */

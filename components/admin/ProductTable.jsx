@@ -2,12 +2,12 @@
 
 // ==========================================================================
 // Product table - the staff's main view: search, category filter, and one
-// row per product with price/stock/status at a glance.
+// row per product with price/stock at a glance.
 // On phones it turns into stacked cards (see globals.css).
 // ==========================================================================
 
 import Image from "next/image";
-import { useLanguage, format } from "@/lib/i18n";
+import { useLanguage } from "@/lib/i18n";
 import { CATEGORY_IDS, salePrice } from "@/lib/products";
 
 export default function ProductTable({ products, onEdit, onDelete }) {
@@ -21,21 +21,11 @@ export default function ProductTable({ products, onEdit, onDelete }) {
           <th>{t.admin.tableCategory}</th>
           <th>{t.admin.tablePrice}</th>
           <th>{t.admin.tableStock}</th>
-          <th>{t.admin.tableStatus}</th>
           <th>{t.admin.tableActions}</th>
         </tr>
       </thead>
       <tbody>
         {products.map((p) => {
-          // Status pill: hidden beats out-of-stock beats low beats ok
-          const status =
-            !p.is_active ? "hidden" : p.stock_qty === 0 ? "out" : p.stock_qty <= 3 ? "low" : "ok";
-          const statusLabel =
-            status === "hidden" ? t.admin.hidden
-            : status === "out" ? t.catalogue.outOfStock
-            : status === "low" ? format(t.catalogue.lowStock, { count: p.stock_qty })
-            : t.catalogue.inStock;
-
           const effective = salePrice(p.price, p.discount_percent);
 
           return (
@@ -68,11 +58,6 @@ export default function ProductTable({ products, onEdit, onDelete }) {
                 )}
               </td>
               <td>{p.stock_qty}</td>
-              <td>
-                <span className={`pill pill--${status === "ok" ? "ok" : status}`}>
-                  {statusLabel}
-                </span>
-              </td>
               <td>
                 <div className="admin-table__actions">
                   <button className="btn btn--outline btn--small" type="button" onClick={() => onEdit(p)}>
