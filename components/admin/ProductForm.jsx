@@ -24,6 +24,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLanguage, format } from "@/lib/i18n";
 import { CATEGORY_IDS, salePrice, percentForSalePrice, uploadProductImage } from "@/lib/products";
+import { useTranslate } from "@/lib/useTranslate";
 
 // Start from a blank product (editing overrides these values).
 function blankProduct() {
@@ -65,6 +66,8 @@ export default function ProductForm({ initial, onSave, onCancel }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null); // validation/submit error message
   const [uploading, setUploading] = useState(false);
+  // AI translation (EN -> BM) for the description field
+  const { translating, translate } = useTranslate();
 
   // Small helper so the handlers below stay one-liners
   function set(key, value) {
@@ -254,7 +257,8 @@ export default function ProductForm({ initial, onSave, onCancel }) {
               </div>
 
               {/* descriptions - the answers customers keep asking about.
-                  Written once here, shown on the product page forever. */}
+                  Written once here, shown on the product page forever.
+                  The BM field has a one-tap AI translation from the English. */}
               <div className="admin-form__field">
                 <label htmlFor="pf-desc-en">{t.admin.fieldDescEn}</label>
                 <textarea
@@ -266,7 +270,25 @@ export default function ProductForm({ initial, onSave, onCancel }) {
                 />
               </div>
               <div className="admin-form__field">
-                <label htmlFor="pf-desc-bm">{t.admin.fieldDescBm}</label>
+                <label htmlFor="pf-desc-bm">
+                  {t.admin.fieldDescBm}
+                  {/* Auto-translate the English description into this field */}
+                  <button
+                    type="button"
+                    className="translate-btn"
+                    disabled={translating || !fields.description_en.trim()}
+                    onClick={async () => {
+                      const bm = await translate(fields.description_en);
+                      if (bm) {
+                        set("description_bm", bm);
+                      } else {
+                        setError(t.admin.translateError);
+                      }
+                    }}
+                  >
+                    {translating ? t.admin.translating : "✦ " + t.admin.translateToBm}
+                  </button>
+                </label>
                 <textarea
                   id="pf-desc-bm"
                   rows={3}

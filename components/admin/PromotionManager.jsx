@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { useLanguage, format } from "@/lib/i18n";
 import { uploadPromotionImage } from "@/lib/products";
+import { useTranslate } from "@/lib/useTranslate";
 
 // The badge dropdown: value -> i18n key (same badges the homepage shows)
 const BADGE_OPTIONS = [
@@ -232,6 +233,8 @@ function PromotionForm({ initial, onCancel, onSaved, authHeaders }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // AI translation (EN -> BM) for the title + description fields
+  const { translating, translate } = useTranslate();
 
   function set(key, value) {
     setFields((f) => ({ ...f, [key]: value }));
@@ -307,7 +310,21 @@ function PromotionForm({ initial, onCancel, onSaved, authHeaders }) {
             <input id="pr-title-en" type="text" value={fields.title_en} onChange={(e) => set("title_en", e.target.value)} required />
           </div>
           <div className="admin-form__field">
-            <label htmlFor="pr-title-bm">{t.promoAdmin.fieldTitleBm}</label>
+            <label htmlFor="pr-title-bm">
+              {t.promoAdmin.fieldTitleBm}
+              {/* One-tap AI translation of the English title */}
+              <button
+                type="button"
+                className="translate-btn"
+                disabled={translating || !fields.title_en.trim()}
+                onClick={async () => {
+                  const bm = await translate(fields.title_en);
+                  if (bm) set("title_bm", bm);
+                }}
+              >
+                {translating ? t.admin.translating : "✦ " + t.admin.translateToBm}
+              </button>
+            </label>
             <input id="pr-title-bm" type="text" value={fields.title_bm} onChange={(e) => set("title_bm", e.target.value)} />
           </div>
 
@@ -317,7 +334,21 @@ function PromotionForm({ initial, onCancel, onSaved, authHeaders }) {
             <textarea id="pr-text-en" rows={2} value={fields.text_en} onChange={(e) => set("text_en", e.target.value)} />
           </div>
           <div className="admin-form__field">
-            <label htmlFor="pr-text-bm">{t.promoAdmin.fieldTextBm}</label>
+            <label htmlFor="pr-text-bm">
+              {t.promoAdmin.fieldTextBm}
+              {/* One-tap AI translation of the English description */}
+              <button
+                type="button"
+                className="translate-btn"
+                disabled={translating || !fields.text_en.trim()}
+                onClick={async () => {
+                  const bm = await translate(fields.text_en);
+                  if (bm) set("text_bm", bm);
+                }}
+              >
+                {translating ? t.admin.translating : "✦ " + t.admin.translateToBm}
+              </button>
+            </label>
             <textarea id="pr-text-bm" rows={2} value={fields.text_bm} onChange={(e) => set("text_bm", e.target.value)} />
           </div>
 
