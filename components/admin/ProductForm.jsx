@@ -32,6 +32,8 @@ function blankProduct() {
     image_url: "",
     alt_en: "",
     alt_bm: "",
+    description_en: "",
+    description_bm: "",
     best_seller: false,
     is_active: true,
   };
@@ -130,6 +132,8 @@ export default function ProductForm({ initial, onSave, onCancel }) {
       image_url: fields.image_url.trim(),
       alt_en: fields.alt_en.trim() || fields.name.trim(),
       alt_bm: fields.alt_bm.trim() || fields.name.trim(),
+      description_en: fields.description_en.trim(),
+      description_bm: fields.description_bm.trim(),
       best_seller: Boolean(fields.best_seller),
       is_active: Boolean(fields.is_active),
     };
@@ -218,6 +222,29 @@ export default function ProductForm({ initial, onSave, onCancel }) {
           <div className="admin-form__field">
             <label htmlFor="pf-alt-bm">{t.admin.fieldAltBm}</label>
             <input id="pf-alt-bm" type="text" value={fields.alt_bm} onChange={(e) => set("alt_bm", e.target.value)} />
+          </div>
+
+          {/* descriptions - the answers customers keep asking about.
+              Written once here, shown on the product page forever. */}
+          <div className="admin-form__field">
+            <label htmlFor="pf-desc-en">{t.admin.fieldDescEn}</label>
+            <textarea
+              id="pf-desc-en"
+              rows={3}
+              value={fields.description_en}
+              onChange={(e) => set("description_en", e.target.value)}
+              placeholder={t.admin.fieldDescHint}
+            />
+          </div>
+          <div className="admin-form__field">
+            <label htmlFor="pf-desc-bm">{t.admin.fieldDescBm}</label>
+            <textarea
+              id="pf-desc-bm"
+              rows={3}
+              value={fields.description_bm}
+              onChange={(e) => set("description_bm", e.target.value)}
+              placeholder={t.admin.fieldDescHint}
+            />
           </div>
 
           {/* checkboxes */}
