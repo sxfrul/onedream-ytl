@@ -7,6 +7,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { CartProvider } from "@/lib/cart";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import WhatsappFloat from "@/components/WhatsappFloat";
 import "./globals.css";
 
 // Display font for headlines - elegant serif (Playfair Display)
@@ -44,6 +45,7 @@ export default function RootLayout({ children }) {
             <Header />
             <main id="main">{children}</main>
             <Footer />
+            <WhatsappFloat />
           </CartProvider>
         </LanguageProvider>
       </body>

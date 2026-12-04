@@ -79,7 +79,9 @@ export default function LoginForm({ onLogin }) {
           </p>
         )}
 
-        <div className="admin-form__grid">
+        {/* Stacked fields: the shared two-column grid rule is overridden
+            for the login card via this modifier (see globals.css) */}
+        <div className="admin-form__grid admin-form__grid--stacked">
           <div className="admin-form__field">
             <label htmlFor="login-email">{t.admin.emailLabel}</label>
             <input

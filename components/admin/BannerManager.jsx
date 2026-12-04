@@ -119,11 +119,8 @@ export default function BannerManager({ token }) {
 
   return (
     <div>
+      {/* Matches the Products tab: action button first, no section title */}
       <div className="admin-bar">
-        <div>
-          <h1 className="admin-bar__title">{t.banners.title}</h1>
-          <p className="admin-form__hint">{t.banners.intro}</p>
-        </div>
         <div className="admin-bar__actions">
           <button className="btn btn--primary" type="button" onClick={() => setEditing({ mode: "new" })}>
             {t.banners.addBanner}
@@ -297,70 +294,116 @@ function BannerForm({ initial, onCancel, onSaved, authHeaders }) {
 
   return (
     <div className="admin-form" role="dialog" aria-modal="true" aria-label={initial ? t.banners.formTitleEdit : t.banners.formTitleNew}>
-      <form className="admin-form__panel" onSubmit={handleSubmit}>
-        <h2 className="admin-form__title">
-          {initial ? t.banners.formTitleEdit : t.banners.formTitleNew}
-        </h2>
-
-        {error && <p className="admin-form__error" role="alert">{error}</p>}
-
-        <div className="admin-form__grid">
-          {/* photo upload + preview */}
-          <div className="admin-form__field admin-form__grid--wide">
-            <label htmlFor="bf-image">{t.banners.fieldImage}</label>
-            <div className="admin-form__upload">
+      <form className="admin-form__panel admin-form__panel--split" onSubmit={handleSubmit}>
+        {/* ---------------- Left column: photo + visibility ---------------- */}
+        <div className="admin-form__side">
+          {/* Photo card: big cover preview + dashed "+" tile */}
+          <section className="admin-card">
+            <div className="admin-card__gallery">
               {imageUrl ? (
-                <div className="banner-form__preview">
-                  <Image
-                    src={imageUrl}
-                    alt={t.banners.fieldImage}
-                    width={320}
-                    height={180}
-                    unoptimized={imageUrl.startsWith("http")}
-                  />
-                </div>
-              ) : null}
-              <input id="bf-image-upload" type="file" accept="image/*" onChange={handleFile} disabled={uploading} />
-              <label htmlFor="bf-image-upload" className="admin-form__hint">{t.banners.fieldImageHint}</label>
+                <>
+                  <div className="admin-card__cover admin-card__cover--wide">
+                    <Image
+                      className="admin-card__cover-img admin-card__cover-img--banner"
+                      src={imageUrl}
+                      alt={t.banners.fieldImage}
+                      width={520}
+                      height={293}
+                      unoptimized={imageUrl.startsWith("http")}
+                    />
+                    <span className="admin-card__cover-badge">{t.banners.coverBadge}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-card__replace"
+                    onClick={() => document.getElementById("bf-image-upload")?.click()}
+                    disabled={uploading}
+                  >
+                    {t.banners.fieldImageHint}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="admin-card__add-tile admin-card__add-tile--banner"
+                  onClick={() => document.getElementById("bf-image-upload")?.click()}
+                  disabled={uploading}
+                  aria-label={t.banners.fieldImageHint}
+                >
+                  {uploading ? "…" : "+"}
+                </button>
+              )}
+              <input
+                id="bf-image-upload"
+                className="visually-hidden"
+                type="file"
+                accept="image/*"
+                onChange={handleFile}
+                disabled={uploading}
+              />
             </div>
-          </div>
+          </section>
 
-          {/* link dropdown */}
-          <div className="admin-form__field">
-            <label htmlFor="bf-link">{t.banners.fieldLink}</label>
-            <select id="bf-link" value={link} onChange={(e) => setLink(e.target.value)}>
-              {LINK_PRESETS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {t.banners.linkOptions[p.key]}
-                </option>
-              ))}
-              <option value="custom">{t.banners.linkOptions.custom}</option>
-            </select>
-          </div>
-
-          {/* custom link (only when "Other link" is chosen) */}
-          {link === "custom" && (
-            <div className="admin-form__field">
-              <label htmlFor="bf-custom">{t.banners.fieldCustomLink}</label>
-              <input id="bf-custom" type="text" placeholder="https://…" value={customLink} onChange={(e) => setCustomLink(e.target.value)} />
-              <p className="admin-form__hint">{t.banners.fieldCustomLinkHint}</p>
-            </div>
-          )}
-
-          {/* active toggle */}
-          <label className="admin-form__check">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-            {t.banners.fieldActive}
-          </label>
+          {/* Visibility card: toggle for is_active */}
+          <section className="admin-card">
+            <h3 className="admin-card__title">{t.admin.visibilityTitle}</h3>
+            <p className="admin-card__text">{t.banners.visibilityText}</p>
+            <label className="admin-card__toggle">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+              />
+              <span>{active ? t.admin.fieldActive : t.admin.visibilityHidden}</span>
+            </label>
+          </section>
         </div>
 
-        <div className="admin-form__buttons">
-          <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
-            {t.banners.cancel}
-          </button>
-          <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
-            {t.banners.save}
-          </button>
+        {/* ---------------- Right column: banner details ------------------- */}
+        <div className="admin-form__main">
+          <div className="admin-form__head">
+            <div>
+              <h2 className="admin-form__title">
+                {initial ? t.banners.formTitleEdit : t.banners.formTitleNew}
+              </h2>
+              <p className="admin-form__subtitle">{t.banners.formSubtitle}</p>
+            </div>
+          </div>
+
+          {error && <p className="admin-form__error" role="alert">{error}</p>}
+
+          <div className="admin-form__grid">
+            {/* link dropdown */}
+            <div className="admin-form__field">
+              <label htmlFor="bf-link">{t.banners.fieldLink}</label>
+              <select id="bf-link" value={link} onChange={(e) => setLink(e.target.value)}>
+                {LINK_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {t.banners.linkOptions[p.key]}
+                  </option>
+                ))}
+                <option value="custom">{t.banners.linkOptions.custom}</option>
+              </select>
+            </div>
+
+            {/* custom link (only when "Other link" is chosen) */}
+            {link === "custom" && (
+              <div className="admin-form__field">
+                <label htmlFor="bf-custom">{t.banners.fieldCustomLink}</label>
+                <input id="bf-custom" type="text" placeholder="https://…" value={customLink} onChange={(e) => setCustomLink(e.target.value)} />
+                <p className="admin-form__hint">{t.banners.fieldCustomLinkHint}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="admin-form__buttons">
+            <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
+              {t.banners.cancel}
+            </button>
+            <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
+              {t.banners.save}
+            </button>
+          </div>
         </div>
       </form>
     </div>

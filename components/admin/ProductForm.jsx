@@ -6,6 +6,12 @@
 // All fields have live validation + a live "customers pay" price preview
 // so staff never need a calculator for discounts.
 //
+// LAYOUT (mirrors a modern commerce dashboard):
+//   * Left column - photo card (big cover preview + dashed "+" tile that
+//     uploads/replaces the photo) and a Visibility card (toggle switch).
+//   * Right column - "Product Details": name, brand, category, pricing,
+//     stock, photo link and alt texts.
+//
 // PRICING (how staff think about it):
 //   "Price (RM)"  = the normal price, e.g. 4.00
 //   "Sale price (RM)" = what customers pay during a discount, e.g. 3.99
@@ -96,6 +102,8 @@ export default function ProductForm({ initial, onSave, onCancel }) {
       setError(t.admin.errSave);
     } finally {
       setUploading(false);
+      // Reset so picking the SAME file again still fires onChange
+      e.target.value = "";
     }
   }
 
@@ -148,96 +156,145 @@ export default function ProductForm({ initial, onSave, onCancel }) {
 
   return (
     <div className="admin-form" role="dialog" aria-modal="true" aria-label={isEditing ? t.admin.formTitleEdit : t.admin.formTitleNew}>
-      <form className="admin-form__panel" onSubmit={handleSubmit}>
-        <h2 className="admin-form__title">
-          {isEditing ? t.admin.formTitleEdit : t.admin.formTitleNew}
-        </h2>
-
-        {error && <p className="admin-form__error" role="alert">{error}</p>}
-
-        <div className="admin-form__grid">
-          {/* name + brand */}
-          <div className="admin-form__field">
-            <label htmlFor="pf-name">{t.admin.fieldName} *</label>
-            <input id="pf-name" type="text" value={fields.name} onChange={(e) => set("name", e.target.value)} required />
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pf-brand">{t.admin.fieldBrand}</label>
-            <input id="pf-brand" type="text" value={fields.brand} onChange={(e) => set("brand", e.target.value)} />
-          </div>
-
-          {/* category */}
-          <div className="admin-form__field">
-            <label htmlFor="pf-category">{t.admin.fieldCategory}</label>
-            <select id="pf-category" value={fields.category} onChange={(e) => set("category", e.target.value)}>
-              {CATEGORY_IDS.map((c) => (
-                <option key={c} value={c}>
-                  {t.categories[c]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* price + sale price, with the live preview under them */}
-          <div className="admin-form__field">
-            <label htmlFor="pf-price">{t.admin.fieldPrice} *</label>
-            <input id="pf-price" type="number" min="0" step="0.01" inputMode="decimal" value={fields.price} onChange={(e) => set("price", e.target.value)} required />
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pf-sale">{t.admin.fieldSalePrice}</label>
-            <input id="pf-sale" type="number" min="0" step="0.01" inputMode="decimal" value={fields.salePriceInput} onChange={(e) => set("salePriceInput", e.target.value)} placeholder="-" />
-            <p className="admin-form__hint">{t.admin.fieldSalePriceHint}</p>
-            {pricePreview && <p className="admin-form__preview">{pricePreview}</p>}
-          </div>
-
-          {/* stock */}
-          <div className="admin-form__field">
-            <label htmlFor="pf-stock">{t.admin.fieldStock} *</label>
-            <input id="pf-stock" type="number" min="0" step="1" inputMode="numeric" value={fields.stock_qty} onChange={(e) => set("stock_qty", e.target.value)} required />
-          </div>
-
-          {/* photo: upload OR paste a link, plus a small preview */}
-          <div className="admin-form__field admin-form__grid--wide">
-            <label htmlFor="pf-image">{t.admin.fieldImage}</label>
-            <div className="admin-form__upload">
+      <form className="admin-form__panel admin-form__panel--split" onSubmit={handleSubmit}>
+        {/* ---------------- Left column: photo + visibility ---------------- */}
+        <div className="admin-form__side">
+          {/* Photo card: big cover preview + dashed "+" tile */}
+          <section className="admin-card">
+            <div className="admin-card__gallery">
               {fields.image_url ? (
-                <Image className="admin-form__thumb" src={fields.image_url} alt={t.admin.fieldImagePreview} width={80} height={80} unoptimized={isExternalUrl(fields.image_url)} />
-              ) : null}
-              <input id="pf-image-upload" type="file" accept="image/*" onChange={handleFile} disabled={uploading} />
-              <label htmlFor="pf-image-upload" className="admin-form__hint">{t.admin.fieldImageUpload}</label>
-              <input id="pf-image" type="url" placeholder="https://…" value={fields.image_url.startsWith("/") ? "" : fields.image_url} onChange={(e) => set("image_url", e.target.value)} />
-              <p className="admin-form__hint">{t.admin.fieldImageOr}</p>
+                <>
+                  <div className="admin-card__cover">
+                    <Image
+                      className="admin-card__cover-img"
+                      src={fields.image_url}
+                      alt={fields.alt_en || t.admin.fieldImagePreview}
+                      width={520}
+                      height={520}
+                      unoptimized={isExternalUrl(fields.image_url)}
+                    />
+                    <span className="admin-card__cover-badge">{t.admin.coverBadge}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-card__replace"
+                    onClick={() => document.getElementById("pf-image-upload")?.click()}
+                    disabled={uploading}
+                  >
+                    {t.admin.fieldImageUpload}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="admin-card__add-tile"
+                  onClick={() => document.getElementById("pf-image-upload")?.click()}
+                  disabled={uploading}
+                  aria-label={t.admin.fieldImageUpload}
+                >
+                  {uploading ? "…" : "+"}
+                </button>
+              )}
+              <input
+                id="pf-image-upload"
+                className="visually-hidden"
+                type="file"
+                accept="image/*"
+                onChange={handleFile}
+                disabled={uploading}
+              />
+            </div>
+          </section>
+
+          {/* Visibility card: toggle for is_active + best seller flag */}
+          <section className="admin-card">
+            <h3 className="admin-card__title">{t.admin.visibilityTitle}</h3>
+            <p className="admin-card__text">{t.admin.visibilityText}</p>
+            <label className="admin-card__toggle">
+              <input
+                type="checkbox"
+                checked={fields.is_active}
+                onChange={(e) => set("is_active", e.target.checked)}
+              />
+              <span>{fields.is_active ? t.admin.fieldActive : t.admin.visibilityHidden}</span>
+            </label>
+            <label className="admin-card__toggle">
+              <input
+                type="checkbox"
+                checked={fields.best_seller}
+                onChange={(e) => set("best_seller", e.target.checked)}
+              />
+              <span>{t.admin.fieldBestSeller}</span>
+            </label>
+          </section>
+        </div>
+
+        {/* ---------------- Right column: product details ------------------ */}
+        <div className="admin-form__main">
+          <div className="admin-form__head">
+            <div>
+              <h2 className="admin-form__title">
+                {isEditing ? t.admin.formTitleEdit : t.admin.formTitleNew}
+              </h2>
+              <p className="admin-form__subtitle">{t.admin.formSubtitle}</p>
             </div>
           </div>
 
-          {/* alt text (accessibility) */}
-          <div className="admin-form__field">
-            <label htmlFor="pf-alt-en">{t.admin.fieldAltEn}</label>
-            <input id="pf-alt-en" type="text" value={fields.alt_en} onChange={(e) => set("alt_en", e.target.value)} />
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pf-alt-bm">{t.admin.fieldAltBm}</label>
-            <input id="pf-alt-bm" type="text" value={fields.alt_bm} onChange={(e) => set("alt_bm", e.target.value)} />
-          </div>
+          {error && <p className="admin-form__error" role="alert">{error}</p>}
 
-          {/* checkboxes */}
-          <label className="admin-form__check">
-            <input type="checkbox" checked={fields.best_seller} onChange={(e) => set("best_seller", e.target.checked)} />
-            {t.admin.fieldBestSeller}
-          </label>
-          <label className="admin-form__check">
-            <input type="checkbox" checked={fields.is_active} onChange={(e) => set("is_active", e.target.checked)} />
-            {t.admin.fieldActive}
-          </label>
-        </div>
+          <div className="admin-form__grid">
+              {/* name - full width */}
+              <div className="admin-form__field admin-form__grid--wide">
+                <label htmlFor="pf-name">{t.admin.fieldName} *</label>
+                <input id="pf-name" type="text" value={fields.name} onChange={(e) => set("name", e.target.value)} required />
+              </div>
 
-        <div className="admin-form__buttons">
-          <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
-            {t.admin.cancel}
-          </button>
-          <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
-            {busy ? t.admin.saving : t.admin.save}
-          </button>
+              {/* brand + category */}
+              <div className="admin-form__field">
+                <label htmlFor="pf-brand">{t.admin.fieldBrand}</label>
+                <input id="pf-brand" type="text" value={fields.brand} onChange={(e) => set("brand", e.target.value)} />
+              </div>
+              <div className="admin-form__field">
+                <label htmlFor="pf-category">{t.admin.fieldCategory}</label>
+                <select id="pf-category" value={fields.category} onChange={(e) => set("category", e.target.value)}>
+                  {CATEGORY_IDS.map((c) => (
+                    <option key={c} value={c}>
+                      {t.categories[c]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* price + sale price, with the live preview under them */}
+              <div className="admin-form__field">
+                <label htmlFor="pf-price">{t.admin.fieldPrice} *</label>
+                <input id="pf-price" type="number" min="0" step="0.01" inputMode="decimal" value={fields.price} onChange={(e) => set("price", e.target.value)} required />
+              </div>
+              <div className="admin-form__field">
+                <label htmlFor="pf-sale">{t.admin.fieldSalePrice}</label>
+                <input id="pf-sale" type="number" min="0" step="0.01" inputMode="decimal" value={fields.salePriceInput} onChange={(e) => set("salePriceInput", e.target.value)} placeholder="-" />
+                <p className="admin-form__hint">{t.admin.fieldSalePriceHint}</p>
+              </div>
+
+              {pricePreview && (
+                <p className="admin-form__preview admin-form__grid--wide">{pricePreview}</p>
+              )}
+
+              {/* stock */}
+              <div className="admin-form__field">
+                <label htmlFor="pf-stock">{t.admin.fieldStock} *</label>
+                <input id="pf-stock" type="number" min="0" step="1" inputMode="numeric" value={fields.stock_qty} onChange={(e) => set("stock_qty", e.target.value)} required />
+              </div>
+            </div>
+
+          <div className="admin-form__buttons">
+            <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
+              {t.admin.cancel}
+            </button>
+            <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
+              {busy ? t.admin.saving : t.admin.save}
+            </button>
+          </div>
         </div>
       </form>
     </div>
