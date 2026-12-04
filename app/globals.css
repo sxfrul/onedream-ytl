@@ -660,6 +660,7 @@ button:focus-visible {
   overflow: hidden;
   min-height: 13rem;
   background-color: var(--color-sand);
+  grid-column: span var(--span-mobile, 1); /* last tile fills its row */
 }
 
 /* Makeup is the star: spans both columns and is extra tall                */
@@ -985,6 +986,10 @@ button:focus-visible {
   /* Categories: 3 columns, Makeup still spans 2 */
   .categories__grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .category-tile:not(.category-tile--featured) {
+    grid-column: span var(--span-desktop, 1);
   }
 
   /* Promo cards become image-left / text-right on desktop */
@@ -3976,7 +3981,7 @@ select:not([multiple]):disabled {
 }
 
 .flyer-admin__meta {
-  margin-top: 0.5rem;
+  margin-top: 0.6rem; /* lines up with the buttons now the badge is gone */
   font-size: var(--fs-small);
   color: rgba(61, 43, 36, 0.7);
 }

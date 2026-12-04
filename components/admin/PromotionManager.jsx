@@ -165,7 +165,6 @@ export default function PromotionManager() {
         <div className="flyer-admin">
           <div className="flyer-admin__head">
             <div>
-              <span className="pill pill--ok">{t.promoAdmin.flyerLive}</span>
               <p className="flyer-admin__meta">
                 {format(flyer.pages.length === 1 ? t.promoAdmin.flyerMetaOne : t.promoAdmin.flyerMeta, {
                   pages: flyer.pages.length,
