@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { useLanguage, format } from "@/lib/i18n";
 import { uploadBannerImage } from "@/lib/products";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 // The link dropdown: value → URL. "custom" reveals a free-text field.
 const LINK_PRESETS = [
@@ -39,6 +40,7 @@ export default function BannerManager({ token }) {
 
   const [banners, setBanners] = useState([]);
   const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true); // true until the first load finishes
   const [editing, setEditing] = useState(null); // null | { banner } | { mode: "new" }
   const [deleting, setDeleting] = useState(null); // null | { banner }
   const [busy, setBusy] = useState(false); // reorder buttons
@@ -50,6 +52,7 @@ export default function BannerManager({ token }) {
   // --- load the full list ----------------------------------------------------
   const loadBanners = useCallback(async () => {
     setLoadError(false);
+    setLoading(true);
     try {
       const res = await fetch("/api/banners?admin=1", { headers: authHeaders() });
       if (!res.ok) throw new Error();
@@ -57,6 +60,8 @@ export default function BannerManager({ token }) {
       setBanners(data.banners);
     } catch {
       setLoadError(true);
+    } finally {
+      setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -128,13 +133,15 @@ export default function BannerManager({ token }) {
         </div>
       </div>
 
-      {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
+      {loading ? (
+        <TableSkeleton rows={4} />
+      ) : loadError && <p className="admin-empty">{t.admin.loadError}</p>}
 
-      {!loadError && banners.length === 0 && (
+      {!loading && !loadError && banners.length === 0 && (
         <p className="admin-empty">{t.banners.empty}</p>
       )}
 
-      {banners.length > 0 && (
+      {!loading && banners.length > 0 && (
         <div className="banner-list">
           {banners.map((banner, index) => (
             <div key={banner.id} className="banner-card">
