@@ -31,6 +31,8 @@ export default function CartPage() {
   // (staff sends a QR code in the chat)
   const [paymentMethod, setPaymentMethod] = useState("in_store");
   const [error, setError] = useState(null);
+  // Sold-out items from the server's stock check: [{ name, stock }, ...]
+  const [stockIssues, setStockIssues] = useState(null);
   const [busy, setBusy] = useState(false);
   // null | placing | done(number)
   const [placed, setPlaced] = useState(null);
@@ -43,6 +45,7 @@ export default function CartPage() {
   async function placeOrder(e) {
     e.preventDefault();
     setError(null);
+    setStockIssues(null);
 
     if (!name.trim()) return setError(t.cart.errName);
     const cleanPhone = phone.replace(/[^0-9+]/g, "");
@@ -71,7 +74,16 @@ export default function CartPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "order-failed");
+      if (!res.ok) {
+        // Sold-out items get a clear, actionable message; other errors
+        // fall back to the generic one.
+        if (data.error === "item-out-of-stock" && Array.isArray(data.items)) {
+          setStockIssues(data.items);
+        } else {
+          throw new Error(data.error || "order-failed");
+        }
+        return;
+      }
 
       clear(); // empty the cart
       setPlaced(data.order.id);
@@ -229,6 +241,24 @@ export default function CartPage() {
               <p className="admin-form__error" role="alert">
                 {error}
               </p>
+            )}
+
+            {/* Sold-out items: clear list + the fix (lower the quantity) */}
+            {stockIssues && stockIssues.length > 0 && (
+              <div className="cart-stock-warning" role="alert">
+                <p className="cart-stock-warning__title">{t.cart.stockProblemTitle}</p>
+                <ul>
+                  {stockIssues.map((item) => (
+                    <li key={item.name}>
+                      {item.name}
+                      {item.stock === 0
+                        ? t.cart.stockProblemGone
+                        : format(t.cart.stockProblemLeft, { count: item.stock })}
+                    </li>
+                  ))}
+                </ul>
+                <p className="admin-form__hint">{t.cart.stockProblemHint}</p>
+              </div>
             )}
 
             <div className="admin-form__field">

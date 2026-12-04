@@ -2829,3 +2829,25 @@ button:focus-visible {
   background-color: #e2f4e8;
   color: #1c6b3c;
 }
+
+/* ===== Sold-out warning (checkout) =========================================== */
+
+.cart-stock-warning {
+  background-color: #f7e0de;
+  border: 1px solid #a3352c;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  font-size: var(--fs-small);
+  color: #7a2018;
+}
+
+.cart-stock-warning__title {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.cart-stock-warning ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
