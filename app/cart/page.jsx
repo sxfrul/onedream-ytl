@@ -27,9 +27,10 @@ export default function CartPage() {
   // Form state
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  // Payment choice: "in_store" (cash/QR at counter) or "via_whatsapp"
-  // (staff sends a QR code in the chat)
-  const [paymentMethod, setPaymentMethod] = useState("in_store");
+  // Payment: via WhatsApp only (staff send the QR in the chat).
+  // Kept as state-shaped constant so the payload/API stay compatible if
+  // more options return later.
+  const paymentMethod = "via_whatsapp";
   const [error, setError] = useState(null);
   // Sold-out items from the server's stock check: [{ name, stock }, ...]
   const [stockIssues, setStockIssues] = useState(null);
@@ -289,44 +290,18 @@ export default function CartPage() {
             </div>
 
             {/* Pickup box - the only fulfilment option for now */}
-            {/* Pickup box - the only fulfilment option for now */}
             <div className="cart-checkout__pickup">
               <strong>{t.cart.pickupLabel}</strong>
               <p className="cart-checkout__address">{shopInfo.addressLines.join(", ")}</p>
             </div>
 
-            {/* Payment choice: in store, or via WhatsApp (staff sends QR) */}
-            <fieldset className="cart-payment">
-              <legend>{t.cart.paymentTitle}</legend>
-
-              <label className={`cart-payment__option ${paymentMethod === "in_store" ? "cart-payment__option--active" : ""}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="in_store"
-                  checked={paymentMethod === "in_store"}
-                  onChange={() => setPaymentMethod("in_store")}
-                />
-                <span>
-                  <strong>{t.cart.payInStore}</strong>
-                  <span className="admin-form__hint">{t.cart.payInStoreHint}</span>
-                </span>
-              </label>
-
-              <label className={`cart-payment__option ${paymentMethod === "via_whatsapp" ? "cart-payment__option--active" : ""}`}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="via_whatsapp"
-                  checked={paymentMethod === "via_whatsapp"}
-                  onChange={() => setPaymentMethod("via_whatsapp")}
-                />
-                <span>
-                  <strong>{t.cart.payViaWhatsapp}</strong>
-                  <span className="admin-form__hint">{t.cart.payViaWhatsappHint}</span>
-                </span>
-              </label>
-            </fieldset>
+            {/* Payment: via WhatsApp only - staff send the QR in the chat.
+                (The in-store option can return later by re-adding the
+                radio choice; the payment_method values stay compatible.) */}
+            <div className="cart-checkout__pickup">
+              <strong>💳 {t.cart.payViaWhatsapp}</strong>
+              <p className="admin-form__hint">{t.cart.payViaWhatsappHint}</p>
+            </div>
 
             <button className="btn btn--primary cart-checkout__submit" type="submit" disabled={busy}>
               {busy ? t.cart.placing : t.cart.placeOrder}
