@@ -3,408 +3,242 @@
 // ==========================================================================
 // PromotionManager - the "Promotions" tab of the admin page.
 // --------------------------------------------------------------------------
-// Staff announce sales themselves: upload a photo, type the title + a
-// one-liner (EN + BM), pick a badge, optionally set an end date.
-// Reorder with Move up/down, show/hide for seasonal pauses, delete.
+// Promotions are ONE flyer: staff upload a PDF (made in Canva, PowerPoint,
+// Word...) and the homepage shows its pages as swipeable slides, with a
+// "Download PDF" link. Uploading a new PDF replaces the old one.
 //
-// The parent (admin page) passes `token` - the same pattern as the
-// Banners and Orders tabs.
+// The PDF's pages are turned into images right here in the browser
+// (lib/pdfToImages.js) and uploaded next to the PDF (lib/products.js ->
+// uploadFlyer). Customers then only load light JPEGs.
 // ==========================================================================
 
-import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage, format } from "@/lib/i18n";
-import { uploadPromotionImage } from "@/lib/products";
-import { useTranslate } from "@/lib/useTranslate";
+import { getCurrentFlyer, uploadFlyer, removeFlyer } from "@/lib/products";
+import { pdfToImages, FLYER_MAX_BYTES, FLYER_MAX_PAGES } from "@/lib/pdfToImages";
+import { useAdmin, ConfirmDialog, LoadError } from "@/components/admin/adminKit";
 
-// The badge dropdown: value -> i18n key (same badges the homepage shows)
-const BADGE_OPTIONS = [
-  { value: "discount", key: "discount" },
-  { value: "bundle", key: "bundle" },
-  { value: "new", key: "new" },
-  { value: "freeshipping", key: "freeshipping" },
-];
+export default function PromotionManager() {
+  const { t, language } = useLanguage();
+  const { api, toast } = useAdmin();
 
-export default function PromotionManager({ token }) {
-  const { t } = useLanguage();
+  const [flyer, setFlyer] = useState(null);
+  const [status, setStatus] = useState("loading"); // loading | ready | error
+  // null | { step: "render" | "upload", done, total }
+  const [progress, setProgress] = useState(null);
+  const [error, setError] = useState(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef(null);
 
-  const [promos, setPromos] = useState([]);
-  const [loadError, setLoadError] = useState(false);
-  const [editing, setEditing] = useState(null); // null | { mode: "new" } | { promo }
-  const [deleting, setDeleting] = useState(null); // null | { promo }
-  const [busy, setBusy] = useState(false);
+  const busy = progress !== null || removing;
 
-  function authHeaders() {
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }
-
-  const loadPromotions = useCallback(async () => {
-    setLoadError(false);
+  const load = useCallback(async () => {
+    setStatus((s) => (s === "ready" ? s : "loading"));
     try {
-      const res = await fetch("/api/promotions?admin=1", { headers: authHeaders() });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setPromos(data.promotions);
+      setFlyer(await getCurrentFlyer());
+      setStatus("ready");
     } catch {
-      setLoadError(true);
+      setStatus("error");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (token) loadPromotions();
-  }, [token, loadPromotions]);
+    load();
+  }, [load]);
 
-  // --- reorder (swap sort_order values with the neighbour) -----------------
-  async function move(promo, direction) {
-    setBusy(true);
-    try {
-      const list = [...promos];
-      const i = list.findIndex((p) => p.id === promo.id);
-      const j = i + direction;
-      if (j < 0 || j >= list.length) return;
-
-      for (const u of [
-        { id: list[i].id, sort_order: list[j].sort_order },
-        { id: list[j].id, sort_order: list[i].sort_order },
-      ]) {
-        await fetch("/api/promotions", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", ...authHeaders() },
-          body: JSON.stringify(u),
-        });
-      }
-      await loadPromotions();
-    } finally {
-      setBusy(false);
-    }
+  // Make sure the staff session is fresh before talking to storage
+  // (api() renews an expired token; storage uploads read it afterwards).
+  async function ensureSession() {
+    await api("/api/promotions?admin=1");
   }
 
-  async function toggleActive(promo) {
-    setBusy(true);
+  async function handleFile(file) {
+    setError(null);
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      return setError(t.promoAdmin.errNotPdf);
+    }
+    if (file.size > FLYER_MAX_BYTES) return setError(t.promoAdmin.errPdfSize);
+
     try {
-      await fetch("/api/promotions", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ id: promo.id, is_active: !promo.is_active }),
+      await ensureSession();
+      setProgress({ step: "render", done: 0, total: 0 });
+      const pages = await pdfToImages(file, {
+        onPage: (done, total) => setProgress({ step: "render", done, total }),
       });
-      await loadPromotions();
+      setProgress({ step: "upload", done: 0, total: pages.length + 1 });
+      await uploadFlyer(file, pages, (done, total) => setProgress({ step: "upload", done, total }));
+      await load();
+      toast(t.promoAdmin.flyerUploaded);
+    } catch (err) {
+      const code = err?.message;
+      if (code === "session-expired") return;
+      setError(
+        code === "too-many-pages"
+          ? format(t.promoAdmin.errPdfPages, { max: FLYER_MAX_PAGES })
+          : code === "password"
+            ? t.promoAdmin.errPdfPassword
+            : code === "unreadable"
+              ? t.promoAdmin.errPdfUnreadable
+              : t.promoAdmin.errFlyerUpload
+      );
     } finally {
-      setBusy(false);
+      setProgress(null);
     }
   }
 
-  async function handleDelete() {
-    const id = deleting?.promo?.id;
-    setDeleting(null);
-    if (!id) return;
-    await fetch(`/api/promotions?id=${id}`, { method: "DELETE", headers: authHeaders() });
-    await loadPromotions();
+  async function handleRemove() {
+    setRemoving(true);
+    try {
+      await ensureSession();
+      await removeFlyer();
+      setFlyer(null);
+      setConfirmRemove(false);
+      toast(t.promoAdmin.flyerRemoved);
+    } catch (err) {
+      if (err?.message !== "session-expired") toast(t.admin.actionFailed, "error");
+    } finally {
+      setRemoving(false);
+    }
   }
+
+  function pickFile() {
+    if (!busy) inputRef.current?.click();
+  }
+
+  const progressLabel = progress
+    ? progress.step === "render"
+      ? progress.total
+        ? format(t.promoAdmin.preparingPage, { n: progress.done, total: progress.total })
+        : t.promoAdmin.readingPdf
+      : format(t.promoAdmin.uploadingFile, { n: progress.done, total: progress.total })
+    : null;
+  const progressPct = progress?.total ? Math.round((progress.done / progress.total) * 100) : 5;
+
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept="application/pdf,.pdf"
+      className="visually-hidden"
+      tabIndex={-1}
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        handleFile(f);
+      }}
+    />
+  );
 
   return (
     <div>
       <div className="admin-bar">
-        <div>
-          <h1 className="admin-bar__title">{t.promoAdmin.title}</h1>
-          <p className="admin-form__hint">{t.promoAdmin.intro}</p>
-        </div>
-        <div className="admin-bar__actions">
-          <button className="btn btn--primary" type="button" onClick={() => setEditing({ mode: "new" })}>
-            {t.promoAdmin.add}
-          </button>
-        </div>
+        <p className="admin-form__hint">{t.promoAdmin.flyerIntro}</p>
       </div>
 
-      {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
-
-      {!loadError && promos.length === 0 && (
-        <p className="admin-empty">{t.promoAdmin.empty}</p>
+      {error && (
+        <p className="admin-form__error" role="alert">
+          {error}
+        </p>
       )}
 
-      {promos.length > 0 && (
-        <div className="banner-list">
-          {promos.map((promo, index) => (
-            <div key={promo.id} className="banner-card">
-              <div className="banner-card__thumb">
-                <Image
-                  src={promo.image_url}
-                  alt={promo.title_en}
-                  width={200}
-                  height={113}
-                  unoptimized={promo.image_url.startsWith("http")}
-                />
-              </div>
-
-              <div className="banner-card__info">
-                <span className={`pill ${promo.is_active ? "pill--ok" : "pill--hidden"}`}>
-                  {promo.is_active ? t.admin.visible : t.admin.hidden}
-                </span>
-                <span className="banner-card__link">{promo.title_en}</span>
-                {promo.ends_at && (
-                  <span className="admin-form__hint">{format(t.promotions.endsAt, { date: promo.ends_at })}</span>
-                )}
-              </div>
-
-              <div className="banner-card__actions">
-                <button
-                  className="btn btn--outline btn--small"
-                  type="button"
-                  disabled={busy || index === 0}
-                  onClick={() => move(promo, -1)}
-                  aria-label={t.promoAdmin.moveUp}
-                >
-                  ↑
-                </button>
-                <button
-                  className="btn btn--outline btn--small"
-                  type="button"
-                  disabled={busy || index === promos.length - 1}
-                  onClick={() => move(promo, 1)}
-                  aria-label={t.promoAdmin.moveDown}
-                >
-                  ↓
-                </button>
-                <button className="btn btn--outline btn--small" type="button" disabled={busy} onClick={() => toggleActive(promo)}>
-                  {promo.is_active ? t.admin.hidden : t.admin.visible}
-                </button>
-                <button className="btn btn--outline btn--small" type="button" onClick={() => setEditing({ promo })}>
-                  {t.admin.edit}
-                </button>
-                <button className="btn btn--danger btn--small" type="button" onClick={() => setDeleting({ promo })}>
-                  {t.admin.delete}
-                </button>
-              </div>
+      {status === "loading" ? (
+        <div className="flyer-admin flyer-admin--loading" role="status" aria-label={t.admin.loading}>
+          <span className="skeleton flyer-admin__skeleton" />
+        </div>
+      ) : status === "error" ? (
+        <LoadError onRetry={load} />
+      ) : progress ? (
+        // ---- uploading ----
+        <div className="flyer-admin flyer-admin--busy" role="status" aria-live="polite">
+          <span className="spinner spinner--lg" aria-hidden="true" />
+          <p className="flyer-admin__busy-label">{progressLabel}</p>
+          <div className="flyer-admin__bar" aria-hidden="true">
+            <span style={{ width: `${progressPct}%` }} />
+          </div>
+          <p className="admin-form__hint">{t.promoAdmin.keepTabOpen}</p>
+        </div>
+      ) : flyer ? (
+        // ---- current flyer ----
+        <div className="flyer-admin">
+          <div className="flyer-admin__head">
+            <div>
+              <p className="flyer-admin__meta">
+                {format(flyer.pages.length === 1 ? t.promoAdmin.flyerMetaOne : t.promoAdmin.flyerMeta, {
+                  pages: flyer.pages.length,
+                  date: flyer.uploadedAt.toLocaleDateString(language === "bm" ? "ms-MY" : "en-MY", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }),
+                })}
+              </p>
             </div>
-          ))}
+            <div className="admin-bar__actions">
+              {flyer.pdfUrl && (
+                <a className="btn btn--outline btn--small" href={flyer.pdfUrl} target="_blank" rel="noopener noreferrer">
+                  {t.promoAdmin.viewPdf}
+                </a>
+              )}
+              <button className="btn btn--primary btn--small" type="button" onClick={pickFile}>
+                {t.promoAdmin.replaceFlyer}
+              </button>
+              <button className="btn btn--danger btn--small" type="button" onClick={() => setConfirmRemove(true)}>
+                {t.promoAdmin.removeFlyer}
+              </button>
+            </div>
+          </div>
+          <ol className="flyer-admin__pages">
+            {flyer.pages.map((src, i) => (
+              <li key={src}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={format(t.promotions.pageAlt, { n: i + 1 })} loading="lazy" />
+                <span>{i + 1}</span>
+              </li>
+            ))}
+          </ol>
+          {fileInput}
+        </div>
+      ) : (
+        // ---- no flyer yet: drop zone ----
+        <div
+          className={`flyer-drop ${dragOver ? "flyer-drop--over" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            handleFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <span className="flyer-drop__icon" aria-hidden="true">
+            PDF
+          </span>
+          <p className="flyer-drop__title">{t.promoAdmin.noFlyer}</p>
+          <p className="admin-form__hint">{format(t.promoAdmin.flyerRules, { pages: FLYER_MAX_PAGES })}</p>
+          <button className="btn btn--primary" type="button" onClick={pickFile}>
+            {t.promoAdmin.uploadFlyer}
+          </button>
+          {fileInput}
         </div>
       )}
 
-      {/* add / edit form */}
-      {editing && (
-        <PromotionForm
-          initial={editing.promo || null}
-          onCancel={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            loadPromotions();
-          }}
-          authHeaders={authHeaders}
+      {confirmRemove && (
+        <ConfirmDialog
+          message={t.promoAdmin.removeConfirm}
+          confirmLabel={t.promoAdmin.removeFlyer}
+          cancelLabel={t.promoAdmin.keep}
+          busyLabel={t.admin.deleting}
+          busy={removing}
+          onConfirm={handleRemove}
+          onCancel={() => setConfirmRemove(false)}
         />
       )}
-
-      {/* delete confirmation */}
-      {deleting && (
-        <div className="admin-confirm" role="alertdialog" aria-modal="true">
-          <div className="admin-confirm__card">
-            <p>{t.promoAdmin.deleteConfirm}</p>
-            <div className="admin-confirm__buttons">
-              <button className="btn btn--outline" type="button" onClick={() => setDeleting(null)}>
-                {t.promoAdmin.keep}
-              </button>
-              <button className="btn btn--danger" type="button" onClick={handleDelete}>
-                {t.admin.delete}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ===========================================================================
-// PromotionForm - add or edit one promotion
-// ===========================================================================
-function PromotionForm({ initial, onCancel, onSaved, authHeaders }) {
-  const { t } = useLanguage();
-
-  const [fields, setFields] = useState(() => ({
-    title_en: initial?.title_en || "",
-    title_bm: initial?.title_bm || "",
-    text_en: initial?.text_en || "",
-    text_bm: initial?.text_bm || "",
-    image_url: initial?.image_url || "",
-    badge: initial?.badge || "discount",
-    ends_at: initial?.ends_at || "",
-    is_active: initial ? initial.is_active : true,
-  }));
-
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  // AI translation (EN -> BM) for the title + description fields
-  const { translating, translate } = useTranslate();
-
-  function set(key, value) {
-    setFields((f) => ({ ...f, [key]: value }));
-  }
-
-  async function handleFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const url = await uploadPromotionImage(file);
-      set("image_url", url);
-    } catch {
-      setError(t.admin.errSave);
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError(null);
-
-    if (!fields.title_en.trim()) return setError(t.promoAdmin.errTitle);
-    if (!fields.image_url.trim()) return setError(t.promoAdmin.errImage);
-
-    const payload = {
-      title_en: fields.title_en.trim(),
-      title_bm: fields.title_bm.trim(),
-      text_en: fields.text_en.trim(),
-      text_bm: fields.text_bm.trim(),
-      image_url: fields.image_url.trim(),
-      badge: fields.badge,
-      // empty date string -> null ("while stocks last")
-      ends_at: fields.ends_at ? fields.ends_at : null,
-      is_active: fields.is_active,
-    };
-
-    setBusy(true);
-    try {
-      const isUpdate = initial?.id;
-      const res = await fetch("/api/promotions", {
-        method: isUpdate ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(isUpdate ? { ...payload, id: initial.id } : payload),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "save-failed");
-      }
-      onSaved();
-    } catch {
-      setError(t.admin.errSave);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="admin-form" role="dialog" aria-modal="true" aria-label={initial ? t.promoAdmin.formTitleEdit : t.promoAdmin.formTitleNew}>
-      <form className="admin-form__panel" onSubmit={handleSubmit}>
-        <h2 className="admin-form__title">
-          {initial ? t.promoAdmin.formTitleEdit : t.promoAdmin.formTitleNew}
-        </h2>
-
-        {error && <p className="admin-form__error" role="alert">{error}</p>}
-
-        <div className="admin-form__grid">
-          {/* title EN + BM */}
-          <div className="admin-form__field">
-            <label htmlFor="pr-title-en">{t.promoAdmin.fieldTitleEn} *</label>
-            <input id="pr-title-en" type="text" value={fields.title_en} onChange={(e) => set("title_en", e.target.value)} required />
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pr-title-bm">
-              {t.promoAdmin.fieldTitleBm}
-              {/* One-tap AI translation of the English title */}
-              <button
-                type="button"
-                className="translate-btn"
-                disabled={translating || !fields.title_en.trim()}
-                onClick={async () => {
-                  const bm = await translate(fields.title_en);
-                  if (bm) set("title_bm", bm);
-                }}
-              >
-                {translating ? t.admin.translating : "✦ " + t.admin.translateToBm}
-              </button>
-            </label>
-            <input id="pr-title-bm" type="text" value={fields.title_bm} onChange={(e) => set("title_bm", e.target.value)} />
-          </div>
-
-          {/* description EN + BM */}
-          <div className="admin-form__field">
-            <label htmlFor="pr-text-en">{t.promoAdmin.fieldTextEn}</label>
-            <textarea id="pr-text-en" rows={2} value={fields.text_en} onChange={(e) => set("text_en", e.target.value)} />
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pr-text-bm">
-              {t.promoAdmin.fieldTextBm}
-              {/* One-tap AI translation of the English description */}
-              <button
-                type="button"
-                className="translate-btn"
-                disabled={translating || !fields.text_en.trim()}
-                onClick={async () => {
-                  const bm = await translate(fields.text_en);
-                  if (bm) set("text_bm", bm);
-                }}
-              >
-                {translating ? t.admin.translating : "✦ " + t.admin.translateToBm}
-              </button>
-            </label>
-            <textarea id="pr-text-bm" rows={2} value={fields.text_bm} onChange={(e) => set("text_bm", e.target.value)} />
-          </div>
-
-          {/* photo upload */}
-          <div className="admin-form__field admin-form__grid--wide">
-            <label htmlFor="pr-image">{t.promoAdmin.fieldImage} *</label>
-            <div className="admin-form__upload">
-              {fields.image_url ? (
-                <div className="banner-form__preview">
-                  <Image
-                    src={fields.image_url}
-                    alt={t.promoAdmin.fieldImage}
-                    width={320}
-                    height={180}
-                    unoptimized={fields.image_url.startsWith("http")}
-                  />
-                </div>
-              ) : null}
-              <input id="pr-image-upload" type="file" accept="image/*" onChange={handleFile} disabled={uploading} />
-              <label htmlFor="pr-image-upload" className="admin-form__hint">{t.promoAdmin.fieldImageHint}</label>
-            </div>
-          </div>
-
-          {/* badge + end date */}
-          <div className="admin-form__field">
-            <label htmlFor="pr-badge">{t.promoAdmin.fieldBadge}</label>
-            <select id="pr-badge" value={fields.badge} onChange={(e) => set("badge", e.target.value)}>
-              {BADGE_OPTIONS.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {t.promotions.badges[b.key]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="admin-form__field">
-            <label htmlFor="pr-ends">{t.promoAdmin.fieldEndsAt}</label>
-            <input id="pr-ends" type="date" value={fields.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
-            <p className="admin-form__hint">{t.promoAdmin.fieldEndsAtHint}</p>
-          </div>
-
-          {/* active toggle */}
-          <label className="admin-form__check">
-            <input type="checkbox" checked={fields.is_active} onChange={(e) => set("is_active", e.target.checked)} />
-            {t.promoAdmin.fieldActive}
-          </label>
-        </div>
-
-        <div className="admin-form__buttons">
-          <button className="btn btn--outline" type="button" onClick={onCancel} disabled={busy}>
-            {t.promoAdmin.cancel}
-          </button>
-          <button className="btn btn--primary" type="submit" disabled={busy || uploading}>
-            {t.promoAdmin.save}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }

@@ -14,6 +14,12 @@ import Promotions from "@/components/Promotions";
 import FeaturedProducts from "@/components/FeaturedProducts";
 import { getActiveBanners } from "@/lib/products";
 
+// Always render with fresh data. Without this, Next.js caches the banner
+// query (and builds the page as static), so banners staff add in /admin
+// would never show up on the homepage.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function HomePage() {
   const banners = await getActiveBanners();
 

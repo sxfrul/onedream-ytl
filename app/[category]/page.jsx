@@ -12,11 +12,12 @@
 // If the database isn't configured yet, sample products are shown.
 // =========================================================================/
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useLanguage, format } from "@/lib/i18n";
 import { CATEGORY_IDS, getProductsByCategory, salePrice } from "@/lib/products";
 import ProductCard from "@/components/ProductCard";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const SORTS = ["newest", "priceLow", "priceHigh", "nameAZ"];
 
@@ -98,6 +99,10 @@ export default function CataloguePage() {
     }
     return list;
   }, [products, applied, sort]);
+
+  // 12 products per page; any filter/sort change goes back to page 1.
+  const gridRef = useRef(null);
+  const pager = usePagination(visible, { resetKey: `${category}|${sort}|${JSON.stringify(applied)}` });
 
   // Cheapest and priciest effective price in this category - the range
   // slider's limits. Rounded to whole ringgit for friendlier thumbs.
@@ -295,13 +300,14 @@ export default function CataloguePage() {
           )}
         </div>
 
-        {state === "loading" && <p className="admin-empty">{t.catalogue.loading}</p>}
+        {state === "loading" && <CatalogueSkeleton label={t.catalogue.loading} />}
 
         {state === "ready" && products.length === 0 && (
           <p className="admin-empty">{t.catalogue.empty}</p>
         )}
 
         {products.length > 0 && (
+          <>
           <div className="catlayout">
             {/* Desktop sidebar - always visible from 48rem up */}
             <aside className="catlayout__side">{filterPanel}</aside>
@@ -328,15 +334,60 @@ export default function CataloguePage() {
                   </button>
                 </div>
               ) : (
-                <div className="catalogue__grid catalogue__grid--muji" role="list" aria-label={categoryName}>
-                  {visible.map((product) => (
+                <div ref={gridRef} className="catalogue__grid catalogue__grid--muji" role="list" aria-label={categoryName}>
+                  {pager.items.map((product) => (
                     <ProductCard key={product.id} product={product} variant="minimal" />
                   ))}
                 </div>
               )}
             </div>
           </div>
+
+          {/* Pagination sits OUTSIDE .catlayout on purpose: the sticky filter
+              sidebar can only travel within .catlayout, so it stops at the
+              last row of products instead of sliding down past them. */}
+          {visible.length > 0 && (
+            <div className="catlayout__pager">
+              <Pagination {...pager} scrollTargetRef={gridRef} />
+            </div>
+          )}
+          </>
         )}
+      </div>
+    </div>
+  );
+}
+
+// Loading placeholder in the same layout as the loaded page: filter sidebar
+// on the left (desktop) and a grid of product-card shapes, so nothing
+// jumps when the products arrive.
+function CatalogueSkeleton({ label }) {
+  return (
+    <div className="catlayout" role="status" aria-busy="true" aria-label={label}>
+      <aside className="catlayout__side" aria-hidden="true">
+        <span className="skeleton cskel__title" />
+        <span className="skeleton cskel__label" />
+        <span className="skeleton cskel__field" />
+        <span className="skeleton cskel__label" />
+        <span className="cskel__row">
+          <span className="skeleton cskel__field" />
+          <span className="skeleton cskel__field" />
+        </span>
+        <span className="skeleton cskel__label" />
+        <span className="skeleton cskel__line" />
+        <span className="skeleton cskel__button" />
+      </aside>
+      <div className="catlayout__main" aria-hidden="true">
+        <div className="catalogue__grid catalogue__grid--muji">
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="cskel__card">
+              <span className="skeleton cskel__image" />
+              <span className="skeleton cskel__brand" />
+              <span className="skeleton cskel__name" />
+              <span className="skeleton cskel__price" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

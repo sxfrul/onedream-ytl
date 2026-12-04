@@ -25,6 +25,7 @@ export default function ProductPage() {
 
   const [product, setProduct] = useState(null);
   const [state, setState] = useState("loading"); // loading | ready | missing | error
+  const [imageLoaded, setImageLoaded] = useState(false); // photo shimmer until it arrives
 
   useEffect(() => {
     let cancelled = false;
@@ -43,13 +44,7 @@ export default function ProductPage() {
   }, [id]);
 
   if (state === "loading") {
-    return (
-      <div className="catalogue">
-        <div className="container">
-          <p className="admin-empty">{t.catalogue.loading}</p>
-        </div>
-      </div>
-    );
+    return <ProductPageSkeleton label={t.catalogue.loading} />;
   }
 
   if (state === "missing" || state === "error" || !product) {
@@ -109,7 +104,7 @@ export default function ProductPage() {
         </nav>
 
         <div className="productpage">
-          <div className="productpage__media">
+          <div className={`productpage__media ${imageLoaded ? "" : "productpage__media--loading"}`}>
             <Image
               className="productpage__image"
               src={src}
@@ -117,6 +112,9 @@ export default function ProductPage() {
               width={800}
               height={800}
               unoptimized={isExternal}
+              priority
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageLoaded(true)}
             />
           </div>
 
@@ -170,6 +168,43 @@ export default function ProductPage() {
                   || product.description
                   || t.catalogue.noDescription}
               </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Placeholder with the same layout as the real page (breadcrumb, square
+// photo, brand, name, price, stock, two buttons, description), so nothing
+// jumps when the product arrives.
+function ProductPageSkeleton({ label }) {
+  return (
+    <div className="catalogue" role="status" aria-busy="true" aria-label={label}>
+      <div className="container">
+        <div className="catbreadcrumb" aria-hidden="true">
+          <span className="skeleton pskel__crumb" />
+        </div>
+        <div className="productpage" aria-hidden="true">
+          <div className="productpage__media">
+            <span className="skeleton pskel__image" />
+          </div>
+          <div className="productpage__info">
+            <span className="skeleton pskel__brand" />
+            <span className="skeleton pskel__name" />
+            <span className="skeleton pskel__name pskel__name--short" />
+            <span className="skeleton pskel__price" />
+            <span className="skeleton pskel__stock" />
+            <div className="productpage__actions">
+              <span className="skeleton pskel__btn" />
+              <span className="skeleton pskel__btn pskel__btn--wide" />
+            </div>
+            <div className="productpage__desc">
+              <span className="skeleton pskel__label" />
+              <span className="skeleton pskel__line" />
+              <span className="skeleton pskel__line" />
+              <span className="skeleton pskel__line pskel__line--short" />
             </div>
           </div>
         </div>

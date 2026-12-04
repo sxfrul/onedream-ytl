@@ -8,16 +8,20 @@
 // Every status change also opens a pre-filled WhatsApp message to the
 // CUSTOMER's phone (staff just taps send) - that's the notification.
 //
-// The parent (admin page) passes `token` for authenticated API calls.
+// API calls go through useAdmin() (adds the staff token, renews sessions).
+// The list polls every 20s while the browser tab is visible, even when
+// staff are on another admin tab, so the new-order chime still plays.
 // ==========================================================================
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useLanguage, format } from "@/lib/i18n";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 import {
   customerConfirmMessage,
   customerCompletedMessage,
   customerCancelledMessage,
 } from "@/lib/orderMessages";
+import { useAdmin, ConfirmDialog, ListSkeleton, LoadError } from "@/components/admin/adminKit";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 // Turn a local phone (012-3456789) into the wa.me format (60123456789)
 function customerWaLink(phone, message) {
@@ -35,96 +39,81 @@ const STATUS_CLASSES = {
   cancelled: "pill--out", // red
 };
 
-export default function OrderManager({ token }) {
+// How often to check for new orders while the browser tab is visible.
+const POLL_MS = 20000;
+
+export default function OrderManager({ active }) {
   const { t } = useLanguage();
+  const { api, toast } = useAdmin();
 
   const [orders, setOrders] = useState([]);
-  const [loadError, setLoadError] = useState(false);
-  const [busy, setBusy] = useState(false);
-  // The order whose details panel is open (null = closed)
+  const [status, setStatus] = useState("loading"); // loading | ready | error
+  const [busyId, setBusyId] = useState(null); // order with a status change in flight
+  // The order whose WhatsApp panel is open (null = closed)
   const [openOrder, setOpenOrder] = useState(null);
   // The order being cancelled (null = dialog closed)
   const [cancelling, setCancelling] = useState(null);
 
-  function authHeaders() {
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }
+  // "new" orders already seen - the chime only plays for unseen ones.
+  const knownNewIds = useRef(null);
 
-  // --- load the list ----------------------------------------------------------
-  const loadOrders = useCallback(async () => {
-    setLoadError(false);
-    try {
-      const res = await fetch("/api/orders?admin=1", { headers: authHeaders() });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setOrders(data.orders);
-    } catch {
-      setLoadError(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  useEffect(() => {
-    if (token) loadOrders();
-  }, [token, loadOrders]);
-
-  // --- new-order chime ---------------------------------------------------------
-  // The tab checks for new orders every 20 seconds while staff are on the
-  // Orders tab. When an order with status "new" appears that wasn't there
-  // before, a chime plays. (Real-time push would need a paid service;
-  // simple polling fits a small shop perfectly.)
-  const knownNewOrderIds = useRef(new Set());
-
-  // Remember the "new" orders from the FIRST load so the chime doesn't
-  // fire for orders that already existed when the tab was opened.
-  useEffect(() => {
-    if (orders.length > 0 && knownNewOrderIds.current.size === 0 && !firstLoadDone.current) {
-      orders.forEach((o) => {
-        if (o.status === "new") knownNewOrderIds.current.add(o.id);
-      });
-      firstLoadDone.current = true;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders]);
-
-  const firstLoadDone = useRef(false);
-
-  useEffect(() => {
-    if (!token) return;
-
-    const checkForNewOrders = async () => {
+  // --- load / poll ------------------------------------------------------------
+  // `quiet` = background poll: no loading state, no error screen.
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!quiet) setStatus((s) => (s === "ready" ? s : "loading"));
       try {
-        const res = await fetch("/api/orders?admin=1", { headers: authHeaders() });
-        if (!res.ok) return;
-        const data = await res.json();
-
-        // Find "new" orders we haven't seen before
-        const freshNew = data.orders.filter(
-          (o) => o.status === "new" && !knownNewOrderIds.current.has(o.id)
-        );
-
-        if (firstLoadDone.current && freshNew.length > 0) {
-          // A genuinely new order arrived - chime + refresh the list!
-          freshNew.forEach((o) => knownNewOrderIds.current.add(o.id));
+        const data = await api("/api/orders?admin=1");
+        const list = data.orders || [];
+        const newIds = list.filter((o) => o.status === "new").map((o) => o.id);
+        if (knownNewIds.current === null) {
+          knownNewIds.current = new Set(newIds); // first load: remember, don't chime
+        } else if (newIds.some((id) => !knownNewIds.current.has(id))) {
+          newIds.forEach((id) => knownNewIds.current.add(id));
           playChime();
-          setOrders(data.orders);
-        } else {
-          // No new ones - still update statuses quietly
-          setOrders(data.orders);
+          if (!active) toast(t.orders.newOrderToast);
         }
-      } catch {
-        // network hiccup - just try again next interval
+        setOrders(list);
+        setStatus("ready");
+      } catch (err) {
+        if (!quiet && err.message !== "session-expired") setStatus("error");
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, active, t]
+  );
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll every 20s - but only while the browser tab is visible, and check
+  // straight away when staff come back to it. The tab keeps polling while
+  // staff are on other admin tabs, so the new-order chime still plays.
+  useEffect(() => {
+    let timer = null;
+    const start = () => {
+      clearInterval(timer);
+      timer = setInterval(() => load(true), POLL_MS);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        clearInterval(timer);
+      } else {
+        load(true);
+        start();
       }
     };
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [load]);
 
-    const timer = setInterval(checkForNewOrders, 20000);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  // Play a two-tone "ding-dong" chime with the Web Audio API (no sound
-  // file needed). Browsers require a user interaction (the staff login
-  // click) before audio can play - which staff always did to get here.
+  // Two-tone "ding-dong" chime with the Web Audio API (no sound file).
   function playChime() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -141,181 +130,142 @@ export default function OrderManager({ token }) {
         osc.stop(ctx.currentTime + start + duration);
       };
       note(880, 0, 0.25); // ding
-      note(1174, 0.18, 0.35); // dong (D6 - a pleasant doorbell pair)
+      note(1174, 0.18, 0.35); // dong
+      setTimeout(() => ctx.close(), 1000);
     } catch {
       // audio blocked - the visual list still updates
     }
   }
 
-  // --- status change ------------------------------------------------------------
-  async function setStatus(order, status) {
-    setBusy(true);
+  // --- status change (updates the card in place, then shows WhatsApp) ---------
+  async function setStatusAndNotify(order, next) {
+    setBusyId(order.id);
     try {
-      const res = await fetch("/api/orders", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ id: order.id, status }),
-      });
-      if (res.ok) await loadOrders();
+      await api("/api/orders", { method: "PUT", body: { id: order.id, status: next } });
+      setOrders((list) => list.map((o) => (o.id === order.id ? { ...o, status: next } : o)));
+      setOpenOrder(order.id);
+      return true;
+    } catch (err) {
+      if (err.message !== "session-expired") toast(t.admin.actionFailed, "error");
+      return false;
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   }
 
-  // The WhatsApp message for a status (pre-filled; staff taps send).
-  // Built by lib/orderMessages.js with clear line-by-line formatting.
-  function waMessageFor(order, status) {
-    if (status === "confirmed") return customerConfirmMessage(order, t);
-    if (status === "completed") return customerCompletedMessage(order);
-    if (status === "cancelled") return customerCancelledMessage(order);
+  function waMessageFor(order, s) {
+    if (s === "confirmed") return customerConfirmMessage(order, t);
+    if (s === "completed") return customerCompletedMessage(order);
+    if (s === "cancelled") return customerCancelledMessage(order);
     return "";
   }
 
-  // Status change + open WhatsApp to the customer in one action
-  async function setStatusAndNotify(order, status) {
-    await setStatus(order, status);
-    // Show the WhatsApp link panel for this order
-    setOpenOrder(order.id);
-  }
-
-  function statusLabel(status) {
+  function statusLabel(s) {
     return {
       new: t.orders.statusNew,
       confirmed: t.orders.statusConfirmed,
       completed: t.orders.statusCompleted,
       cancelled: t.orders.statusCancelled,
-    }[status] || status;
+    }[s] || s;
   }
 
-  // "Placed 2 Dec, 3:15 PM"
   function placedAt(order) {
-    const d = new Date(order.created_at);
-    return d.toLocaleString();
+    return new Date(order.created_at).toLocaleString();
   }
+
+  const { needsAction, finished } = useMemo(
+    () => ({
+      needsAction: orders.filter((o) => o.status === "new" || o.status === "confirmed"),
+      finished: orders.filter((o) => o.status === "completed" || o.status === "cancelled"),
+    }),
+    [orders]
+  );
+
+  // 10 orders per page in each section. The background poll refreshes the
+  // list every 20s, so resetKey stays fixed - staff aren't bounced to page 1.
+  const actionRef = useRef(null);
+  const finishedRef = useRef(null);
+  const actionPager = usePagination(needsAction, { pageSize: 10 });
+  const finishedPager = usePagination(finished, { pageSize: 10 });
+
+  const cardProps = { t, openOrder, setOpenOrder, waMessageFor, customerWaLink, statusLabel, placedAt };
 
   return (
     <div>
       <div className="admin-bar">
         <div>
-          <h1 className="admin-bar__title">{t.orders.title}</h1>
           <p className="admin-form__hint">{t.orders.intro}</p>
           <p className="admin-form__hint">🔔 {t.orders.soundHint}</p>
         </div>
+        <div className="admin-bar__actions">
+          <button className="btn btn--outline btn--small" type="button" onClick={() => load()} disabled={status === "loading"}>
+            {t.orders.refresh}
+          </button>
+        </div>
       </div>
 
-      {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
-
-      {/* ---- split orders into "needs action" vs "finished" ---- */}
-      {(() => {
-        // Action needed: new + confirmed. Finished: completed + cancelled.
-        // Newest first within each group.
-        const needsAction = orders.filter(
-          (o) => o.status === "new" || o.status === "confirmed"
-        );
-        const finished = orders.filter(
-          (o) => o.status === "completed" || o.status === "cancelled"
-        );
-
-        return (
-          <>
-            {/* ============ NEEDS ACTION ============ */}
-            {needsAction.length > 0 && (
-              <div className="order-section">
-                <h2 className="order-section__title">
-                  ⏳ {t.orders.needsActionTitle}
-                  <span className="order-section__count">{needsAction.length}</span>
-                </h2>
-                <div className="order-list">
-                  {needsAction.map((order) => (
-                    <OrderCard
-                      key={order.id}
-                      order={order}
-                      busy={busy}
-                      t={t}
-                      isActionCard
-                      onBigAction={() =>
-                        setStatusAndNotify(order, order.status === "new" ? "confirmed" : "completed")
-                      }
-                      onCancel={() => setCancelling(order)}
-                      openOrder={openOrder}
-                      setOpenOrder={setOpenOrder}
-                      waMessageFor={waMessageFor}
-                      customerWaLink={customerWaLink}
-                      statusLabel={statusLabel}
-                      placedAt={placedAt}
-                    />
-                  ))}
-                </div>
+      {status === "loading" ? (
+        <ListSkeleton rows={3} variant="card" />
+      ) : status === "error" ? (
+        <LoadError onRetry={() => load()} />
+      ) : orders.length === 0 ? (
+        <p className="admin-empty">{t.orders.empty}</p>
+      ) : (
+        <>
+          {needsAction.length > 0 ? (
+            <div className="order-section">
+              <h2 className="order-section__title">
+                ⏳ {t.orders.needsActionTitle}
+                <span className="order-section__count">{needsAction.length}</span>
+              </h2>
+              <div className="order-list" ref={actionRef}>
+                {actionPager.items.map((order) => (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    busy={busyId === order.id}
+                    isActionCard
+                    onBigAction={() => setStatusAndNotify(order, order.status === "new" ? "confirmed" : "completed")}
+                    onCancel={() => setCancelling(order)}
+                    {...cardProps}
+                  />
+                ))}
               </div>
-            )}
-
-            {/* Nothing waiting? A calm "all done" note */}
-            {!loadError && needsAction.length === 0 && finished.length > 0 && (
-              <p className="admin-empty">✅ {t.orders.emptyAction}</p>
-            )}
-            {!loadError && orders.length === 0 && (
-              <p className="admin-empty">{t.orders.empty}</p>
-            )}
-
-            {/* ============ FINISHED ============ */}
-            {finished.length > 0 && (
-              <details className="order-finished">
-                <summary className="order-section__title order-section__title--done">
-                  📦 {t.orders.finishedTitle}
-                  <span className="order-section__count">{finished.length}</span>
-                </summary>
-                <div className="order-list">
-                  {finished.map((order) => (
-                    <OrderCard
-                      key={order.id}
-                      order={order}
-                      busy={busy}
-                      t={t}
-                      isActionCard={false}
-                      onBigAction={() => {}}
-                      onCancel={() => {}}
-                      openOrder={openOrder}
-                      setOpenOrder={setOpenOrder}
-                      waMessageFor={waMessageFor}
-                      customerWaLink={customerWaLink}
-                      statusLabel={statusLabel}
-                      placedAt={placedAt}
-                    />
-                  ))}
-                </div>
-              </details>
-            )}
-          </>
-        );
-      })()}
-
-      {/* cancel confirmation */}
-      {cancelling && (
-        <div className="admin-confirm" role="alertdialog" aria-modal="true">
-          <div className="admin-confirm__card">
-            <p>{t.orders.cancelConfirm}</p>
-            <div className="admin-confirm__buttons">
-              <button
-                className="btn btn--outline"
-                type="button"
-                onClick={() => setCancelling(null)}
-              >
-                {t.orders.keepOrder}
-              </button>
-              <button
-                className="btn btn--danger"
-                type="button"
-                onClick={async () => {
-                  const order = cancelling;
-                  setCancelling(null);
-                  await setStatusAndNotify(order, "cancelled");
-                }}
-              >
-                {t.orders.cancelOrder}
-              </button>
+              <Pagination {...actionPager} scrollTargetRef={actionRef} />
             </div>
-          </div>
-        </div>
+          ) : (
+            <p className="admin-empty">✅ {t.orders.emptyAction}</p>
+          )}
+
+          {finished.length > 0 && (
+            <details className="order-finished">
+              <summary className="order-section__title order-section__title--done">
+                📦 {t.orders.finishedTitle}
+                <span className="order-section__count">{finished.length}</span>
+              </summary>
+              <div className="order-list" ref={finishedRef}>
+                {finishedPager.items.map((order) => (
+                  <OrderCard key={order.id} order={order} busy={false} isActionCard={false} {...cardProps} />
+                ))}
+              </div>
+              <Pagination {...finishedPager} scrollTargetRef={finishedRef} />
+            </details>
+          )}
+        </>
+      )}
+
+      {cancelling && (
+        <ConfirmDialog
+          message={t.orders.cancelConfirm}
+          confirmLabel={t.orders.cancelOrder}
+          cancelLabel={t.orders.keepOrder}
+          busyLabel={t.admin.saving}
+          busy={busyId === cancelling.id}
+          onConfirm={async () => {
+            if (await setStatusAndNotify(cancelling, "cancelled")) setCancelling(null);
+          }}
+          onCancel={() => setCancelling(null)}
+        />
       )}
     </div>
   );
@@ -396,13 +346,16 @@ function OrderCard({
             className="btn btn--primary order-card__big-btn"
             type="button"
             disabled={busy}
+            aria-busy={busy || undefined}
             onClick={onBigAction}
           >
+            {busy ? <span className="spinner spinner--inline" aria-hidden="true" /> : null}
             {isNew ? `✓ ${t.orders.bigConfirm}` : t.orders.bigPickedUp}
           </button>
           <button
             className="order-card__cancel-link"
             type="button"
+            disabled={busy}
             onClick={onCancel}
           >
             {t.orders.cancelOrder}

@@ -3,95 +3,68 @@
 // ==========================================================================
 // Promotions - the "This week's promotions" section on the homepage.
 // --------------------------------------------------------------------------
-// Reads LIVE promotions from the database (staff manage them in the
-// admin Promotions tab). When no promotions exist yet - or the database
-// is unreachable - it falls back to the original static content in
-// data/promotions.js, so the homepage never looks broken.
+// Shows the promotion FLYER staff upload in the admin (a PDF). Its pages
+// were turned into images at upload time, so here they're just pictures in
+// a swipeable slide viewer - works on every phone, no PDF viewer needed -
+// plus a "Download PDF" button for anyone who wants the original.
 //
-// Staff-uploaded promos carry their own title/text per language; the
-// static ones keep their text in the translation dictionaries. The
-// rendering below handles both shapes via one small mapper.
+// No flyer uploaded = the section is hidden (nothing stale on the homepage).
 // ==========================================================================
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage, format } from "@/lib/i18n";
-import { getActivePromotions } from "@/lib/products";
-import { promotions as staticPromotions } from "@/data/promotions";
-
-// Turns "2026-12-15" into a friendly date like "15 Dec 2026".
-// (toLocaleDateString does the hard work; language-aware for free.)
-function friendlyDate(isoDate, language) {
-  const date = new Date(`${isoDate}T00:00:00`);
-  return date.toLocaleDateString(language === "bm" ? "ms-MY" : "en-MY", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-// The one shape this component renders: { id, title, text, image, alt,
-// badge, endsAt }. DB rows and static data both map onto it.
-function toDisplay(promo, t, language, fromDb) {
-  if (fromDb) {
-    return {
-      id: `db-${promo.id}`,
-      title: (language === "bm" && promo.title_bm) || promo.title_en,
-      text: (language === "bm" && promo.text_bm) || promo.text_en,
-      image: promo.image_url,
-      alt: promo.title_en,
-      badge: promo.badge,
-      endsAt: promo.ends_at,
-    };
-  }
-  // Static: text lives in the translation dictionaries keyed by id
-  const text = t.promotions.items[promo.id];
-  return {
-    id: promo.id,
-    title: text ? text.title : promo.id,
-    text: text ? text.text : "",
-    image: promo.image,
-    alt: promo.alt[language],
-    badge: promo.badge,
-    endsAt: promo.endsAt,
-  };
-}
+import { getCurrentFlyer } from "@/lib/products";
 
 export default function Promotions() {
-  const { t, language } = useLanguage();
-
-  const [dbPromos, setDbPromos] = useState(null); // null = not loaded yet
+  const { t } = useLanguage();
+  const [flyer, setFlyer] = useState(null);
+  const [state, setState] = useState("loading"); // loading | ready
+  const [current, setCurrent] = useState(0);
+  const trackRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    getActivePromotions().then((list) => {
-      if (!cancelled) setDbPromos(list);
-    });
+    getCurrentFlyer()
+      .catch(() => null)
+      .then((f) => {
+        if (cancelled) return;
+        setFlyer(f);
+        setState("ready");
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Live DB promos when any exist; otherwise the static ones
-  const useDb = Array.isArray(dbPromos) && dbPromos.length > 0;
-  const activePromos = useDb
-    ? dbPromos.map((p) => toDisplay(p, t, language, true))
-    : staticPromotions.filter((p) => p.active).map((p) => toDisplay(p, t, language, false));
+  // Native horizontal scroll-snap does the swiping; we just track which
+  // page is in view (for the counter/dots) and drive the arrow buttons.
+  const onScroll = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCurrent(Math.round(el.scrollLeft / el.clientWidth));
+  }, []);
 
-  // Nothing active → a friendly note instead of an empty gap.
-  if (activePromos.length === 0) {
-    return (
-      <section id="promotions" className="section section--sand">
-        <div className="container">
-          <div className="section-head">
-            <span className="eyebrow">{t.promotions.eyebrow}</span>
-            <h2 className="section-head__title">{t.promotions.title}</h2>
-            <p>{t.promotions.empty}</p>
-          </div>
-        </div>
-      </section>
-    );
+  function goTo(index) {
+    const el = trackRef.current;
+    if (!el || !flyer) return;
+    const i = Math.max(0, Math.min(index, flyer.pages.length - 1));
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   }
+
+  function onKeyDown(e) {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goTo(current - 1);
+    }
+  }
+
+  // Nothing uploaded -> no section at all.
+  if (state === "ready" && !flyer) return null;
+
+  const total = flyer?.pages.length || 0;
 
   return (
     <section id="promotions" className="section section--sand">
@@ -101,38 +74,95 @@ export default function Promotions() {
           <h2 className="section-head__title">{t.promotions.title}</h2>
         </div>
 
-        <div className="promo-grid">
-          {activePromos.map((promo) => {
-            const badgeLabel = t.promotions.badges[promo.badge];
-            return (
-              <article key={promo.id} className="promo-card">
-                <div className="promo-card__image">
-                  <Image
-                    src={promo.image}
-                    alt={promo.alt}
-                    fill
-                    sizes="(min-width: 768px) 256px, 100vw"
-                    unoptimized={promo.image.startsWith("http")}
-                  />
-                  {badgeLabel && (
-                    <span className="promo-card__badge">{badgeLabel}</span>
-                  )}
+        {state === "loading" ? (
+          <div className="flyer" aria-busy="true" aria-label={t.catalogue.loading}>
+            <span className="skeleton flyer__skeleton" />
+          </div>
+        ) : (
+          <div className="flyer">
+            <div className="flyer__viewer">
+              <div
+                ref={trackRef}
+                className="flyer__track"
+                onScroll={onScroll}
+                onKeyDown={onKeyDown}
+                tabIndex={0}
+                role="region"
+                aria-roledescription="carousel"
+                aria-label={t.promotions.title}
+              >
+                {flyer.pages.map((src, i) => (
+                  <div
+                    key={src}
+                    className="flyer__page"
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label={format(t.promotions.pageOf, { n: i + 1, total })}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={format(t.promotions.pageAlt, { n: i + 1 })}
+                      loading={i === 0 ? "eager" : "lazy"}
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {total > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="flyer__arrow flyer__arrow--prev"
+                    onClick={() => goTo(current - 1)}
+                    disabled={current === 0}
+                    aria-label={t.hero.prevSlide}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    className="flyer__arrow flyer__arrow--next"
+                    onClick={() => goTo(current + 1)}
+                    disabled={current === total - 1}
+                    aria-label={t.hero.nextSlide}
+                  >
+                    ›
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flyer__bar">
+              {total > 1 ? (
+                <div className="flyer__dots" role="tablist" aria-label={t.promotions.title}>
+                  {flyer.pages.map((src, i) => (
+                    <button
+                      key={src}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === current}
+                      aria-label={format(t.promotions.pageOf, { n: i + 1, total })}
+                      className={`flyer__dot ${i === current ? "flyer__dot--active" : ""}`}
+                      onClick={() => goTo(i)}
+                    />
+                  ))}
+                  <span className="flyer__count" aria-live="polite">
+                    {current + 1} / {total}
+                  </span>
                 </div>
-                <div className="promo-card__body">
-                  <h3 className="promo-card__title">{promo.title}</h3>
-                  {promo.text && <p className="promo-card__text">{promo.text}</p>}
-                  <p className="promo-card__ends">
-                    {promo.endsAt
-                      ? format(t.promotions.endsAt, {
-                          date: friendlyDate(promo.endsAt, language),
-                        })
-                      : t.promotions.noEndDate}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+              ) : (
+                <span />
+              )}
+              {flyer.pdfUrl && (
+                <a className="btn btn--outline flyer__download" href={flyer.pdfUrl} target="_blank" rel="noopener noreferrer">
+                  {t.promotions.downloadPdf}
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

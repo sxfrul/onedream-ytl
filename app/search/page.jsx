@@ -15,13 +15,14 @@
 //     same components the catalogue pages use.
 // ==========================================================================
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useLanguage, format } from "@/lib/i18n";
 import { searchProducts, CATEGORY_IDS } from "@/lib/products";
 import { categories } from "@/data/categories";
 import ProductCard from "@/components/ProductCard";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 // Next.js requires pages using useSearchParams to have a Suspense boundary.
 export default function SearchPage() {
@@ -101,6 +102,10 @@ function SearchContent() {
 
   const query = debounced.trim();
 
+  // 12 results per page; a new search goes back to page 1.
+  const gridRef = useRef(null);
+  const pager = usePagination(products, { resetKey: query });
+
   // "{count} products found" - with proper singular form
   const resultsLabel =
     products.length === 1 ? t.search.resultsCountOne : format(t.search.resultsCount, { count: products.length });
@@ -156,11 +161,12 @@ function SearchContent() {
         {state === "ready" && products.length > 0 && (
           <>
             <p className="search-results-count">{resultsLabel}</p>
-            <div className="catalogue__grid" role="list" aria-label={t.search.title}>
-              {products.map((product) => (
+            <div ref={gridRef} className="catalogue__grid" role="list" aria-label={t.search.title}>
+              {pager.items.map((product) => (
                 <ProductCard key={product.id} product={product} variant="minimal" />
               ))}
             </div>
+            <Pagination {...pager} scrollTargetRef={gridRef} />
           </>
         )}
 
