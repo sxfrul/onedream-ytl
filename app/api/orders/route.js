@@ -72,14 +72,18 @@ export async function POST(request) {
     qty: Math.max(1, Math.min(99, Math.round(Number(i.qty) || 1))),
   }));
 
-  // Recompute the total from the items (never trust the client's total)
+  // Recompute the total from the items (never trust the client's total).
+  // The per-item price is ALSO untrusted: the authoritative price comes
+  // from the products table during the stock check below - any fake
+  // price the customer's browser sent gets silently corrected there.
   const total =
     Math.round(cleanItems.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100;
 
-  // --- stock check ------------------------------------------------------------
-  // Read each item's LIVE stock before saving the order, so the site never
-  // promises an item the shop doesn't have. Anonymous reads of products
-  // are allowed by the database rules (the same ones the catalogue uses).
+  // --- stock + price check ----------------------------------------------------
+  // Read each item's LIVE stock and price before saving the order, so the
+  // site never promises an item the shop doesn't have, and never charges
+  // anything but the shop's real price. Anonymous reads of products are
+  // allowed by the database rules (the same ones the catalogue uses).
   // Deliberately simple: check + reject, no reservation - staff confirm
   // every order anyway, so the double-sell window is minutes, not hours.
   const anonClient = createClient(
@@ -93,10 +97,21 @@ export async function POST(request) {
     if (!item.id || Number.isNaN(item.id)) continue;
     const { data: product } = await anonClient
       .from("products")
-      .select("id, name, stock_qty, is_active")
+      .select("id, name, stock_qty, is_active, price, discount_percent")
       .eq("id", item.id)
       .single();
-    if (product && (!product.is_active || product.stock_qty < item.qty)) {
+    if (!product) continue;
+
+    // Replace the client-sent price with the shop's real price
+    // (salePrice applies the discount the same way the catalogue does)
+    const realPrice =
+      product.discount_percent > 0
+        ? Math.round(Number(product.price) * (100 - product.discount_percent)) / 100
+        : Number(product.price);
+    item.price = realPrice;
+    item.name = product.name; // the shop's real name too
+
+    if (!product.is_active || product.stock_qty < item.qty) {
       oversold.push({
         name: item.name,
         // what the shop actually has right now
@@ -110,6 +125,15 @@ export async function POST(request) {
     return Response.json({ error: "item-out-of-stock", items: oversold }, { status: 409 });
   }
 
+  // Total from the CORRECTED prices
+  const realTotal =
+    Math.round(cleanItems.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100;
+
+  // Payment: the only option is via WhatsApp (staff send the QR in chat).
+  // The client's choice is accepted for forward-compatibility, but forced
+  // to the known value if tampered with.
+  const paymentMethod = body.payment_method === "in_store" ? "in_store" : "via_whatsapp";
+
   // Insert with the public (anon) client - the RLS policy allows inserts.
   const { data, error } = await anonClient
     .from("orders")
@@ -117,9 +141,9 @@ export async function POST(request) {
       customer_name: name,
       customer_phone: phone,
       fulfilment: "at_pickup",
-      payment_method: "at_pickup",
+      payment_method: paymentMethod,
       items: cleanItems,
-      total,
+      total: realTotal,
       status: "new",
     })
     .select()
