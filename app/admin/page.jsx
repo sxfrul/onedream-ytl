@@ -21,6 +21,7 @@ import ProductTable from "@/components/admin/ProductTable";
 import ProductForm from "@/components/admin/ProductForm";
 import BannerManager from "@/components/admin/BannerManager";
 import OrderManager from "@/components/admin/OrderManager";
+import TableSkeleton from "@/components/admin/TableSkeleton";
 
 // localStorage keys for the staff session
 const TOKEN_KEY = "beauteeq-admin-token";
@@ -36,6 +37,7 @@ export default function AdminPage() {
 
   const [products, setProducts] = useState([]);
   const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true); // true until the first load finishes
 
   // which section of the admin is open: "products" (default) or "banners"
   const [tab, setTab] = useState("products");
@@ -110,6 +112,7 @@ export default function AdminPage() {
   // --- load the full list ----------------------------------------------------
   const loadProducts = useCallback(async () => {
     setLoadError(false);
+    setLoading(true);
     try {
       const res = await fetch("/api/products?admin=1", { headers: authHeaders() });
       if (res.status === 401) {
@@ -127,6 +130,8 @@ export default function AdminPage() {
       setProducts(data.products);
     } catch {
       setLoadError(true);
+    } finally {
+      setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -191,7 +196,7 @@ export default function AdminPage() {
   if (authState === "checking") {
     return (
       <div className="admin-login">
-        <p className="admin-login__intro">{t.catalogue.loading}</p>
+        <span className="admin-spinner" role="status" aria-label="Loading" />
       </div>
     );
   }
@@ -279,7 +284,9 @@ export default function AdminPage() {
             </div>
 
             {/* list */}
-            {loadError ? (
+            {loading ? (
+              <TableSkeleton rows={5} />
+            ) : loadError ? (
               <div className="admin-empty">
                 <p>{t.admin.loadError}</p>
                 <div className="admin-form__buttons" style={{ justifyContent: "center" }}>

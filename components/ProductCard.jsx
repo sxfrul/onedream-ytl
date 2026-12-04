@@ -52,7 +52,7 @@ export default function ProductCard({ product, href, variant }) {
         />
 
         {product.best_seller && (
-          <span className={`product-card__flag ${discounted ? "product-card__flag--off" : ""}`}>
+          <span className="product-card__flag">
             {t.featured.bestSeller}
           </span>
         )}

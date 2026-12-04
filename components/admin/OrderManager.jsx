@@ -35,11 +35,14 @@ const STATUS_CLASSES = {
   cancelled: "pill--out", // red
 };
 
+import TableSkeleton from "@/components/admin/TableSkeleton";
+
 export default function OrderManager({ token }) {
   const { t } = useLanguage();
 
   const [orders, setOrders] = useState([]);
   const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true); // true until the first load finishes
   const [busy, setBusy] = useState(false);
   // The order whose details panel is open (null = closed)
   const [openOrder, setOpenOrder] = useState(null);
@@ -53,6 +56,7 @@ export default function OrderManager({ token }) {
   // --- load the list ----------------------------------------------------------
   const loadOrders = useCallback(async () => {
     setLoadError(false);
+    setLoading(true);
     try {
       const res = await fetch("/api/orders?admin=1", { headers: authHeaders() });
       if (!res.ok) throw new Error();
@@ -60,6 +64,8 @@ export default function OrderManager({ token }) {
       setOrders(data.orders);
     } catch {
       setLoadError(true);
+    } finally {
+      setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -203,10 +209,12 @@ export default function OrderManager({ token }) {
         </div>
       </div>
 
-      {loadError && <p className="admin-empty">{t.admin.loadError}</p>}
+      {loading ? (
+        <TableSkeleton rows={4} />
+      ) : loadError && <p className="admin-empty">{t.admin.loadError}</p>}
 
       {/* ---- split orders into "needs action" vs "finished" ---- */}
-      {(() => {
+      {!loading && (() => {
         // Action needed: new + confirmed. Finished: completed + cancelled.
         // Newest first within each group.
         const needsAction = orders.filter(
