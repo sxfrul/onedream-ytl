@@ -73,6 +73,21 @@ body {
   color: var(--color-cocoa);
   background-color: var(--color-cream);
   -webkit-font-smoothing: antialiased;
+  /* Sticky footer: the page is at least one screen tall and <main> grows to
+     fill any leftover space, so on short pages the footer sits at the very
+     bottom instead of leaving a blank strip under it. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; /* mobile: ignores the collapsing browser toolbar */
+}
+
+#main {
+  flex: 1 0 auto;
+}
+
+.footer {
+  flex-shrink: 0;
 }
 
 img {
@@ -1038,6 +1053,449 @@ button:focus-visible {
   color: var(--color-cocoa);
 }
 
+/* ===== Admin: shared loading / feedback / form pieces ====================== */
+
+/* Spinner (inline in buttons, or large for full-page waits) */
+.spinner {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.8;
+  animation: admin-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.spinner--inline {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  margin-right: 0.4em;
+}
+
+.spinner--lg {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-width: 3px;
+  color: var(--color-rose-gold);
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Skeleton placeholders while lists load (instead of a false "empty") */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 14px rgba(61, 43, 36, 0.08);
+  overflow: hidden;
+}
+
+.skeleton-list--card {
+  background: none;
+  box-shadow: none;
+  gap: 0.75rem;
+}
+
+.skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-rose-soft);
+}
+
+.skeleton-list--card .skeleton-item {
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  border: none;
+  box-shadow: 0 2px 10px rgba(61, 43, 36, 0.07);
+}
+
+.skeleton-item__lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-sand) 25%, #faf3ec 50%, var(--color-sand) 75%);
+  background-size: 200% 100%;
+  animation: admin-shimmer 1.3s ease-in-out infinite;
+}
+
+.skeleton--thumb {
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+}
+
+.skeleton-list--card .skeleton--thumb {
+  width: 7rem;
+  height: 3.9rem;
+}
+
+.skeleton--line {
+  height: 0.8rem;
+  width: 55%;
+}
+
+.skeleton--short {
+  width: 30%;
+}
+
+@keyframes admin-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+/* Toasts: short confirmations / errors, bottom-centre */
+.admin-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+
+.admin-toast {
+  background-color: var(--color-cocoa);
+  color: var(--color-white);
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-small);
+  box-shadow: 0 6px 20px rgba(61, 43, 36, 0.25);
+  animation: admin-toast-in 0.2s ease-out;
+}
+
+.admin-toast--error {
+  background-color: #a3352c;
+}
+
+.admin-toast--warn {
+  background-color: #8a6116;
+}
+
+@keyframes admin-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* Form: label row with marker + counter */
+.admin-form__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-form__label {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.admin-form__req {
+  color: #a3352c;
+  font-weight: 700;
+}
+
+.admin-form__opt {
+  font-weight: 400;
+  color: rgba(61, 43, 36, 0.55);
+}
+
+.admin-form__counter {
+  font-size: 0.72rem;
+  color: rgba(61, 43, 36, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-form__counter--near {
+  color: #8a6116;
+  font-weight: 600;
+}
+
+.admin-form__field-error {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a3352c;
+}
+
+.admin-form__field .admin-form__hint {
+  margin-top: 0.3rem;
+}
+
+.admin-form__field input:focus-visible,
+.admin-form__field select:focus-visible,
+.admin-form__field textarea:focus-visible,
+.admin-filters input:focus-visible,
+.admin-filters select:focus-visible {
+  outline: none;
+  border-color: var(--color-rose-gold);
+  box-shadow: 0 0 0 3px rgba(183, 110, 121, 0.2);
+}
+
+.admin-form__field [aria-invalid="true"],
+.admin-form__field--error .admin-form__affix {
+  border-color: #a3352c;
+}
+
+.admin-form__field [aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(163, 53, 44, 0.18);
+}
+
+.admin-form__field input:disabled,
+.admin-form__field select:disabled,
+.admin-form__field textarea:disabled {
+  background-color: #f6f2ee;
+  color: rgba(61, 43, 36, 0.5);
+  cursor: not-allowed;
+}
+
+/* "RM" prefix inside money inputs (and the show-password button) */
+.admin-form__affix {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--color-rose-soft);
+  border-radius: 6px;
+  background-color: var(--color-white);
+  overflow: hidden;
+}
+
+.admin-form__affix:has(input:disabled) {
+  background-color: #f6f2ee;
+}
+
+.admin-form__affix:focus-within {
+  border-color: var(--color-rose-gold);
+  box-shadow: 0 0 0 3px rgba(183, 110, 121, 0.2);
+}
+
+.admin-form__affix > span {
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 0.9rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: rgba(61, 43, 36, 0.55);
+}
+
+.admin-form__field .admin-form__affix input,
+.admin-login .admin-form__affix input {
+  border: none;
+  box-shadow: none;
+  padding-left: 0.5rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-login .admin-form__affix input {
+  padding-left: 0.9rem;
+}
+
+.admin-form__reveal {
+  border: none;
+  background: none;
+  padding: 0 0.9rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-rose-gold);
+  cursor: pointer;
+}
+
+.admin-form__inline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Fieldset used as the field grid (disabled while saving) */
+fieldset.admin-form__grid {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.admin-form__grid:disabled {
+  opacity: 0.7;
+}
+
+.admin-form__grid--stacked {
+  grid-template-columns: 1fr !important;
+}
+
+/* Footer: required legend left, buttons right */
+.admin-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-sand);
+}
+
+.admin-form__footer .admin-form__buttons {
+  margin-top: 0;
+  margin-left: auto;
+}
+
+.admin-form__close {
+  border: none;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  color: rgba(61, 43, 36, 0.6);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.admin-form__close:hover {
+  background-color: var(--color-sand);
+  color: var(--color-cocoa);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn[aria-busy="true"] {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+.admin-login__submit {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Image picker */
+.image-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.image-picker .admin-form__hint,
+.image-picker .admin-form__field-error {
+  margin: 0;
+}
+
+.image-picker--error .admin-card__add-tile {
+  border-color: #a3352c;
+}
+
+.image-picker__empty,
+.image-picker__busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.image-picker__plus {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.image-picker__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: rgba(255, 255, 255, 0.8);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.image-picker__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.image-picker__actions .admin-card__replace {
+  flex: 1;
+}
+
+.admin-card__replace--ghost {
+  border-color: var(--color-rose-soft);
+  flex: 0 0 auto !important;
+  padding-inline: 0.9rem;
+}
+
+/* Table extras */
+.admin-table__row--hidden td {
+  background-color: #fcfaf8;
+}
+
+.admin-table__row--hidden .admin-table__name {
+  color: rgba(61, 43, 36, 0.6);
+}
+
+.admin-table__thumb--empty {
+  display: inline-block;
+  border: 1px dashed var(--color-rose-soft);
+}
+
+.admin-table__stock-pill {
+  margin-left: 0.4rem;
+}
+
+.banner-card--hidden {
+  opacity: 0.7;
+}
+
+.banner-card[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+ol.banner-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
 /* Admin layout + top bar */
 .admin-page {
   padding: 1.5rem 0 3rem;
@@ -1226,7 +1684,7 @@ button:focus-visible {
   max-width: 56rem;
   padding: 1.25rem;
   display: flex;
-  flex-direction: column-reverse; /* details first on phones */
+  flex-direction: column; /* photo first, Save button last on phones */
   gap: 1.25rem;
   background-color: #f4f5f7; /* light grey canvas behind the cards */
 }
@@ -1238,9 +1696,7 @@ button:focus-visible {
   }
 
   .admin-form__panel--split .admin-form__side {
-    flex: 0 0 16rem;
-    position: sticky;
-    top: 1.25rem;
+    flex: 0 0 16rem; /* top-aligned with the details panel (no sticky offset) */
   }
 }
 
@@ -1572,6 +2028,16 @@ button:focus-visible {
   border: 1px solid var(--color-rose-soft);
   border-radius: var(--radius);
   padding: 1.25rem;
+}
+
+/* Desktop sidebar: no card - the filters sit straight on the page
+   background for a cleaner look. (The mobile drawer keeps its card so it
+   reads as a panel that opened over the grid.) */
+.catlayout__side .catfilters {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
 }
 
 .catfilters__head {
@@ -2037,13 +2503,19 @@ button:focus-visible {
      Sidebar column uses the same 1.5rem gap as the grid columns. */
   .catlayout {
     grid-template-columns: 14rem 1fr;
-    gap: 1.5rem;
+    gap: 1.5rem 3.5rem; /* wider gutter: the card-less filters need room to breathe */
   }
 
   .catlayout__side {
     display: block;
     position: sticky;
     top: 5rem;
+  }
+
+  /* Pager lives outside .catlayout (so the sticky sidebar stops at the last
+     product row) - indent it to line up under the product grid. */
+  .catlayout__pager {
+    margin-left: calc(14rem + 3.5rem);
   }
 
   .catfilters__toggle,
@@ -2077,6 +2549,16 @@ button:focus-visible {
 
   .admin-table__actions {
     margin-top: 0.5rem;
+  }
+
+  .admin-table td[data-label]:not(:first-child)::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: rgba(61, 43, 36, 0.6);
+  }
+
+  .admin-table td:first-child {
+    margin-bottom: 0.35rem;
   }
 }
 
@@ -2405,6 +2887,8 @@ button:focus-visible {
 .admin-tabs {
   display: flex;
   gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 2px solid var(--color-rose-soft);
   margin-bottom: 1.25rem;
 }
@@ -2423,6 +2907,15 @@ button:focus-visible {
   color: rgba(61, 43, 36, 0.55);
   cursor: pointer;
   transition: color var(--transition), border-color var(--transition);
+}
+
+.admin-tabs__tab {
+  white-space: nowrap;
+}
+
+.admin-tabs__tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .admin-tabs__tab:hover {
@@ -3058,29 +3551,506 @@ button:focus-visible {
   list-style: disc;
 }
 
-/* ===== Auto-translate button (admin forms) =================================== */
+.btn .spinner--inline {
+  margin-right: 0;
+}
 
-.translate-btn {
-  float: right;
+.btn:disabled:hover {
+  transform: none;
+}
+
+/* ===== Pagination (category + search pages) ================================= */
+/* ‹ 1 2 3 … 11 › - centred; plain numbers, filled square for the current
+   page, simple arrows either side (faded, not hidden, at the ends so the
+   row never shifts). */
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.pager__pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pager__num {
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 4px;
   background: none;
-  border: 1px solid var(--color-rose-soft);
-  border-radius: var(--radius-pill);
-  color: var(--color-rose-gold);
+  color: var(--color-cocoa);
   font-family: var(--font-body);
-  font-size: 0.72rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 0.2rem 0.7rem;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background-color var(--transition), color var(--transition);
 }
 
-.translate-btn:hover:not(:disabled) {
-  background-color: var(--color-rose-gold);
-  color: var(--color-white);
+.pager__num:hover:not(.pager__num--active):not(:disabled) {
+  background-color: var(--color-sand);
 }
 
-.translate-btn:disabled {
-  opacity: 0.4;
+.pager__num--active {
+  background-color: var(--color-rose-gold);
+  color: var(--color-white);
+  cursor: default;
+}
+
+.pager__arrow {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.pager__arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.pager__gap {
+  min-width: 2rem;
+  text-align: center;
+  font-weight: 600;
+  color: rgba(61, 43, 36, 0.6);
+}
+
+.pager__num:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .pager__num {
+    min-width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+
+/* Quick-add "+" only shows on the card being hovered (or keyboard-focused).
+   Touch screens have no hover, so there it stays visible. */
+@media (hover: hover) and (pointer: fine) {
+  .product-card__add {
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, background-color var(--transition);
+  }
+
+  .product-card__link:hover .product-card__add,
+  .product-card__link:focus-within .product-card__add,
+  .product-card__add:focus-visible,
+  .product-card__add--flash {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card__link:hover .product-card__add:hover {
+    transform: scale(1.08);
+  }
+}
+
+/* ===== Product page skeleton ================================================= */
+/* Sizes mirror the real product page so the swap is seamless. Uses the
+   shared .skeleton shimmer. */
+
+.pskel__crumb { width: 14rem; height: 0.85rem; }
+.pskel__image { width: 100%; aspect-ratio: 1 / 1; border-radius: var(--radius); }
+.pskel__brand { width: 6rem; height: 0.75rem; margin-bottom: 0.9rem; }
+.pskel__name { width: 80%; height: 2rem; margin-bottom: 0.6rem; }
+.pskel__name--short { width: 45%; }
+.pskel__price { width: 7rem; height: 1.6rem; margin: 1rem 0 0.8rem; }
+.pskel__stock { width: 5rem; height: 0.85rem; }
+.pskel__btn { width: 10rem; height: 3rem; border-radius: var(--radius-pill); }
+.pskel__btn--wide { width: 14rem; }
+.pskel__label { width: 6rem; height: 0.75rem; margin-bottom: 1rem; }
+.pskel__line { width: 100%; height: 0.85rem; margin-bottom: 0.6rem; }
+.pskel__line--short { width: 60%; }
+
+/* Real photo: shimmer behind it until the image has downloaded */
+.productpage__media--loading .productpage__image {
+  background: linear-gradient(90deg, var(--color-sand) 25%, #faf3ec 50%, var(--color-sand) 75%);
+  background-size: 200% 100%;
+  animation: admin-shimmer 1.3s ease-in-out infinite;
+}
+
+/* ===== Category page skeleton ================================================ */
+/* Mirrors the filter sidebar + product grid (shared .skeleton shimmer). */
+
+.cskel__title { width: 5.5rem; height: 0.85rem; margin-bottom: 1.75rem; }
+.cskel__label { width: 4.5rem; height: 0.85rem; margin: 1.25rem 0 0.6rem; }
+.cskel__field { width: 100%; height: 2.6rem; }
+.cskel__row { display: flex; gap: 0.75rem; }
+.cskel__line { width: 100%; height: 0.4rem; margin: 1rem 0; }
+.cskel__button { width: 100%; height: 3rem; margin-top: 1.75rem; border-radius: var(--radius-pill); }
+
+.cskel__card { display: flex; flex-direction: column; }
+.cskel__image { width: 100%; aspect-ratio: 1 / 1; border-radius: 0; margin-bottom: 0.9rem; }
+.cskel__brand { width: 40%; height: 0.7rem; margin-bottom: 0.6rem; }
+.cskel__name { width: 75%; height: 0.95rem; margin-bottom: 0.7rem; }
+.cskel__price { width: 30%; height: 1.05rem; }
+
+/* ===== Dropdowns: custom chevron with breathing room ========================= */
+/* The native arrow hugs the right edge and padding can't move it, so every
+   select gets its own chevron, inset from the edge, with matching right
+   padding so long option text never runs underneath it. */
+
+select:not([multiple]) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%233d2b24' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1.1rem center;
+  background-size: 0.75rem auto;
+  cursor: pointer;
+}
+
+.admin-filters select,
+.admin-form__field select,
+.catfilters__select {
+  padding-right: 2.9rem;
+}
+
+/* Compact sort dropdown: slightly tighter inset */
+.catsort select {
+  padding-right: 2.4rem;
+  background-position: right 0.85rem center;
+}
+
+select:not([multiple]):disabled {
   cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ===== Admin table: sortable column headers ================================== */
+
+.admin-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.admin-table__sort-icon {
+  font-size: 0.6rem;
+  opacity: 0.35;
+  transition: opacity var(--transition);
+}
+
+.admin-table__sort:hover .admin-table__sort-icon,
+.admin-table__sort--active .admin-table__sort-icon {
+  opacity: 1;
+}
+
+.admin-table__sort--active {
+  color: var(--color-cocoa);
+}
+
+.admin-table__sort:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* ===== Banners admin: locked default slide =================================== */
+
+.banner-card--locked {
+  background-color: var(--color-cream);
+  border: 1px dashed var(--color-rose-soft);
+  box-shadow: none;
+}
+
+.banner-card__title {
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+.banner-card__actions--locked {
+  align-self: center;
+}
+
+.banner-card__lock {
+  font-size: 1.1rem;
+  opacity: 0.6;
+  padding: 0 0.5rem;
+}
+
+.banner-list__empty {
+  padding: 1.5rem 1rem;
+}
+
+/* ===== Promotion flyer (homepage) ============================================ */
+
+.flyer {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.flyer__skeleton {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+}
+
+.flyer__viewer {
+  position: relative;
+}
+
+/* Native swipe: one page per "snap" */
+.flyer__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  border-radius: var(--radius);
+  background-color: var(--color-white);
+  box-shadow: 0 4px 24px rgba(61, 43, 36, 0.1);
+}
+
+.flyer__track::-webkit-scrollbar {
+  display: none;
+}
+
+.flyer__track:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.flyer__page {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-white);
+}
+
+.flyer__page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  object-fit: contain;
+  user-select: none;
+}
+
+.flyer__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--color-cocoa);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(61, 43, 36, 0.2);
+  transition: opacity var(--transition), background-color var(--transition);
+}
+
+.flyer__arrow--prev { left: 0.75rem; }
+.flyer__arrow--next { right: 0.75rem; }
+
+.flyer__arrow:hover:not(:disabled) {
+  background-color: var(--color-white);
+}
+
+.flyer__arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flyer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.flyer__dots {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.flyer__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-rose-soft);
+  cursor: pointer;
+  transition: background-color var(--transition), transform var(--transition);
+}
+
+.flyer__dot--active {
+  background-color: var(--color-rose-gold);
+  transform: scale(1.25);
+}
+
+.flyer__count {
+  margin-left: 0.5rem;
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: swipe instead of arrows */
+@media (max-width: 47.99rem) {
+  .flyer__arrow { display: none; }
+}
+
+/* ===== Promotion flyer (admin) =============================================== */
+
+.flyer-admin {
+  background-color: var(--color-white);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 14px rgba(61, 43, 36, 0.08);
+  padding: 1.25rem;
+}
+
+.flyer-admin__skeleton {
+  width: 100%;
+  height: 14rem;
+}
+
+.flyer-admin--busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1.25rem;
+  text-align: center;
+}
+
+.flyer-admin__busy-label {
+  font-weight: 600;
+}
+
+.flyer-admin__bar {
+  width: min(24rem, 100%);
+  height: 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-sand);
+  overflow: hidden;
+}
+
+.flyer-admin__bar span {
+  display: block;
+  height: 100%;
+  background-color: var(--color-rose-gold);
+  transition: width 0.3s ease;
+}
+
+.flyer-admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.flyer-admin__meta {
+  margin-top: 0.5rem;
+  font-size: var(--fs-small);
+  color: rgba(61, 43, 36, 0.7);
+}
+
+.flyer-admin__pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flyer-admin__pages li {
+  position: relative;
+  border: 1px solid var(--color-rose-soft);
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: var(--color-cream);
+}
+
+.flyer-admin__pages img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.flyer-admin__pages span {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.4rem;
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(61, 43, 36, 0.75);
+  color: var(--color-white);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.flyer-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  border: 2px dashed var(--color-rose);
+  border-radius: var(--radius);
+  background-color: var(--color-cream);
+  text-align: center;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.flyer-drop--over {
+  background-color: var(--color-sand);
+  border-color: var(--color-rose-gold);
+}
+
+.flyer-drop__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 4.25rem;
+  border-radius: 6px;
+  background-color: var(--color-rose-gold);
+  color: var(--color-white);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+}
+
+.flyer-drop__title {
+  font-weight: 600;
 }

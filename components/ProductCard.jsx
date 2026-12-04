@@ -41,7 +41,10 @@ export default function ProductCard({ product, href, variant }) {
 
   return (
     <Link href={link} className={`${cardClass} product-card__link`}>
-      <div className={product.best_seller || stock === 0 || lowStock ? "product-card__tag" : undefined}>
+      {/* Always positioned: the badges AND the quick-add "+" button are
+          absolutely placed inside this box. (It used to get the class only
+          when a badge showed, so on other cards the "+" escaped the card.) */}
+      <div className="product-card__tag">
         <Image
           className="product-card__image"
           src={src}

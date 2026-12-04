@@ -18,11 +18,12 @@
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 
-export default function LoginForm({ onLogin }) {
+export default function LoginForm({ onLogin, notice }) {
   const { t } = useLanguage();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null); // raw message or known key
 
@@ -73,6 +74,12 @@ export default function LoginForm({ onLogin }) {
         <h1 className="admin-login__title">{t.admin.loginTitle}</h1>
         <p className="admin-login__intro">{t.admin.loginIntro}</p>
 
+        {notice && !error && (
+          <p className="admin-login__alert" role="status">
+            {notice}
+          </p>
+        )}
+
         {error && (
           <p className="admin-login__alert" role="alert">
             {errorText()}
@@ -88,6 +95,7 @@ export default function LoginForm({ onLogin }) {
               id="login-email"
               type="email"
               autoComplete="username"
+              autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -95,19 +103,36 @@ export default function LoginForm({ onLogin }) {
           </div>
           <div className="admin-form__field">
             <label htmlFor="login-password">{t.admin.passwordLabel}</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="admin-form__affix admin-form__affix--end">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="admin-form__reveal"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-pressed={showPassword}
+                aria-controls="login-password"
+              >
+                {showPassword ? t.admin.hidePassword : t.admin.showPassword}
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="admin-form__buttons">
-          <button className="btn btn--primary" type="submit" disabled={busy}>
+          <button
+            className="btn btn--primary admin-login__submit"
+            type="submit"
+            disabled={busy || !email.trim() || !password}
+            aria-busy={busy || undefined}
+          >
+            {busy && <span className="spinner spinner--inline" aria-hidden="true" />}
             {busy ? t.admin.loggingIn : t.admin.loginButton}
           </button>
         </div>

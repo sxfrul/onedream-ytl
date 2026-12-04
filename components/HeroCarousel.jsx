@@ -42,10 +42,11 @@ function bannersToSlides(banners) {
 export default function HeroCarousel({ banners = [] }) {
   const { t, language } = useLanguage();
 
-  // Staff-uploaded banners take over when any exist; otherwise the
-  // static slides (data/heroSlides.js) show - the site never looks broken.
+  // The default "Shop now" slide (heroSlides[0]) is ALWAYS first; staff
+  // banners from /admin follow it in their chosen order. With no banners
+  // yet, all the static slides show - the site never looks empty.
   const slides =
-    banners.length > 0 ? bannersToSlides(banners) : heroSlides;
+    banners.length > 0 ? [heroSlides[0], ...bannersToSlides(banners)] : heroSlides;
 
   // Which slide is currently shown (0 = first)
   const [current, setCurrent] = useState(0);
