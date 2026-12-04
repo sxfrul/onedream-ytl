@@ -20,6 +20,7 @@ import LoginForm from "@/components/admin/LoginForm";
 import ProductTable from "@/components/admin/ProductTable";
 import ProductForm from "@/components/admin/ProductForm";
 import BannerManager from "@/components/admin/BannerManager";
+import PromotionManager from "@/components/admin/PromotionManager";
 import OrderManager from "@/components/admin/OrderManager";
 
 // localStorage keys for the staff session
@@ -213,7 +214,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* tab switcher: Products | Banners | Orders */}
+        {/* tab switcher: Products | Banners | Promotions | Orders */}
         <div className="admin-tabs" role="tablist" aria-label={t.admin.title}>
           <button
             type="button"
@@ -236,6 +237,15 @@ export default function AdminPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "promotions"}
+            className={`admin-tabs__tab ${tab === "promotions" ? "admin-tabs__tab--active" : ""}`}
+            onClick={() => setTab("promotions")}
+          >
+            {t.promoAdmin.tabTitle}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "orders"}
             className={`admin-tabs__tab ${tab === "orders" ? "admin-tabs__tab--active" : ""}`}
             onClick={() => setTab("orders")}
@@ -246,6 +256,8 @@ export default function AdminPage() {
 
         {tab === "banners" ? (
           <BannerManager token={token} />
+        ) : tab === "promotions" ? (
+          <PromotionManager token={token} />
         ) : tab === "orders" ? (
           <OrderManager token={token} />
         ) : (
