@@ -59,6 +59,8 @@ const ALLOWED_FIELDS = [
   "image_url",
   "alt_en",
   "alt_bm",
+  "description_en",
+  "description_bm",
   "best_seller",
   "is_active",
 ];
