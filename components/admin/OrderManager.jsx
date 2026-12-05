@@ -330,7 +330,7 @@ function OrderCard({
   customerWaLink,
   statusLabel,
   placedAt,
-) {
+}) {
   const isNew = order.status === "new";
   const isConfirmed = order.status === "confirmed";
   const payViaWa = order.payment_method === "via_whatsapp";
