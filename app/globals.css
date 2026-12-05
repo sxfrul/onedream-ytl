@@ -4072,3 +4072,11 @@ select:not([multiple]):disabled {
 .admin-tabs__tab--primary.admin-tabs__tab--active {
   color: var(--color-rose-gold);
 }
+
+/* Live-price comparison on order item lines (shows in brackets when the
+   product's current price differs from the order's stored price) */
+.order-card__price-check {
+  color: #a3352c;
+  font-weight: 600;
+  font-size: 0.75rem;
+}
