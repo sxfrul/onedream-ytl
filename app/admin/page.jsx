@@ -31,7 +31,9 @@ const BannerManager = dynamic(() => import("@/components/admin/BannerManager"), 
 const PromotionManager = dynamic(() => import("@/components/admin/PromotionManager"), { loading: tabLoading });
 const OrderManager = dynamic(() => import("@/components/admin/OrderManager"), { loading: tabLoading });
 
-const TABS = ["products", "banners", "promotions", "orders"];
+// Orders comes FIRST - incoming customers matter more than adding stock.
+// The Orders tab button is also styled bigger (admin-tabs__tab--primary).
+const TABS = ["orders", "products", "banners", "promotions"];
 
 export default function AdminPage() {
   const { t } = useLanguage();
@@ -41,7 +43,7 @@ export default function AdminPage() {
   const [token, setToken] = useState(null);
   const [notice, setNotice] = useState(null); // e.g. "session expired" on the login screen
 
-  const [tab, setTab] = useState("products");
+  const [tab, setTab] = useState("orders");
   // Tabs stay mounted once visited (keeps their data + scroll position).
   const [visited, setVisited] = useState(() => new Set(["products"]));
 
@@ -81,8 +83,8 @@ export default function AdminPage() {
       localStorage.removeItem(REFRESH_KEY);
     } catch {}
     setToken(null);
-    setVisited(new Set(["products"]));
-    setTab("products");
+    setVisited(new Set(["orders"]));
+    setTab("orders");
     setAuthState("login");
   }, []);
 
@@ -157,7 +159,7 @@ export default function AdminPage() {
                 aria-selected={tab === id}
                 aria-controls={`admin-panel-${id}`}
                 tabIndex={tab === id ? 0 : -1}
-                className={`admin-tabs__tab ${tab === id ? "admin-tabs__tab--active" : ""}`}
+                className={`admin-tabs__tab ${tab === id ? "admin-tabs__tab--active" : ""} ${id === "orders" ? "admin-tabs__tab--primary" : ""}`}
                 onClick={() => openTab(id)}
               >
                 {tabLabels[id]}

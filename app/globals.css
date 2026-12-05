@@ -4059,3 +4059,16 @@ select:not([multiple]):disabled {
 .flyer-drop__title {
   font-weight: 600;
 }
+
+/* The Orders tab - the shop's most-used tab, so it's bigger and bolder
+   than the others (first position + larger text + count badge space). */
+.admin-tabs__tab--primary {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-rose-gold);
+  padding: 0.75rem 1.5rem;
+}
+
+.admin-tabs__tab--primary.admin-tabs__tab--active {
+  color: var(--color-rose-gold);
+}

@@ -53,6 +53,8 @@ export default function OrderManager({ active }) {
   const [openOrder, setOpenOrder] = useState(null);
   // The order being cancelled (null = dialog closed)
   const [cancelling, setCancelling] = useState(null);
+  // The order being deleted from the finished list (null = dialog closed)
+  const [deleting, setDeleting] = useState(null);
 
   // "new" orders already seen - the chime only plays for unseen ones.
   const knownNewIds = useRef(null);
@@ -153,6 +155,22 @@ export default function OrderManager({ active }) {
     }
   }
 
+  // --- delete a finished/cancelled order (removes it from the list) ----------
+  // The customer already got their cancellation message; this just cleans
+  // the archive so old orders don't pile up.
+  async function deleteOrder(order) {
+    setBusyId(order.id);
+    try {
+      await api(`/api/orders?id=${order.id}`, { method: "DELETE" });
+      setOrders((list) => list.filter((o) => o.id !== order.id));
+      toast(t.orders.deletedToast);
+    } catch (err) {
+      if (err.message !== "session-expired") toast(t.admin.actionFailed, "error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function waMessageFor(order, s) {
     if (s === "confirmed") return customerConfirmMessage(order);
     if (s === "completed") return customerCompletedMessage(order);
@@ -245,7 +263,14 @@ export default function OrderManager({ active }) {
               </summary>
               <div className="order-list" ref={finishedRef}>
                 {finishedPager.items.map((order) => (
-                  <OrderCard key={order.id} order={order} busy={false} isActionCard={false} {...cardProps} />
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    busy={busyId === order.id}
+                    isActionCard={false}
+                    onDelete={() => setDeleting(order)}
+                    {...cardProps}
+                  />
                 ))}
               </div>
               <Pagination {...finishedPager} scrollTargetRef={finishedRef} />
@@ -267,6 +292,21 @@ export default function OrderManager({ active }) {
           onCancel={() => setCancelling(null)}
         />
       )}
+
+      {deleting && (
+        <ConfirmDialog
+          message={t.orders.deleteConfirm}
+          confirmLabel={t.admin.delete}
+          cancelLabel={t.orders.keepOrder}
+          busyLabel={t.admin.saving}
+          busy={busyId === deleting.id}
+          onConfirm={async () => {
+            setDeleting(null);
+            await deleteOrder(deleting);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
     </div>
   );
 }
@@ -283,13 +323,14 @@ function OrderCard({
   isActionCard,
   onBigAction,
   onCancel,
+  onDelete,
   openOrder,
   setOpenOrder,
   waMessageFor,
   customerWaLink,
   statusLabel,
   placedAt,
-}) {
+) {
   const isNew = order.status === "new";
   const isConfirmed = order.status === "confirmed";
   const payViaWa = order.payment_method === "via_whatsapp";
@@ -359,6 +400,20 @@ function OrderCard({
             onClick={onCancel}
           >
             {t.orders.cancelOrder}
+          </button>
+        </div>
+      )}
+
+      {/* ---- finished/cancelled cards: delete (cleans the archive) ---- */}
+      {!isActionCard && onDelete && (
+        <div className="order-card__big-actions">
+          <button
+            className="order-card__cancel-link"
+            type="button"
+            disabled={busy}
+            onClick={onDelete}
+          >
+            {t.orders.deleteOrder}
           </button>
         </div>
       )}
