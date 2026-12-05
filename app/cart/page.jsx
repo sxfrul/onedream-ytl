@@ -118,14 +118,15 @@ export default function CartPage() {
               <br />
               {shopInfo.addressLines.join(", ")}
             </p>
-            {/* Optional: also ping the shop on WhatsApp right away */}
+            {/* Continue to payment: opens WhatsApp with the order summary;
+                the shop's WhatsApp Business account takes it from there. */}
             <a
               className="btn btn--whatsapp cart-success__wa"
               href={waToShop}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t.header.whatsapp}
+              {t.cart.continueToPayment}
             </a>
             <div className="cart-success__actions">
               <Link href="/" className="btn btn--outline">
