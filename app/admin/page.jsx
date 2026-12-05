@@ -45,7 +45,9 @@ export default function AdminPage() {
 
   const [tab, setTab] = useState("orders");
   // Tabs stay mounted once visited (keeps their data + scroll position).
-  const [visited, setVisited] = useState(() => new Set(["products"]));
+  // The default tab must be in this set from the start, or its panel
+  // never renders until the staff switches away and back.
+  const [visited, setVisited] = useState(() => new Set(["orders"]));
 
   // --- restore a remembered session (sync - no network wait) --------------
   useEffect(() => {
