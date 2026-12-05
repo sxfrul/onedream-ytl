@@ -11,8 +11,7 @@ export const shopInfo = {
 
   // WhatsApp number in international format WITHOUT "+" or spaces.
   // Example: Malaysian number 012-345 6789 becomes "60123456789".
-  // Replace this placeholder with Sarah's real number.
-  whatsappNumber: "60128593363",
+  whatsappNumber: "60177914704",
 
   // Pre-filled text when someone taps "WhatsApp us" (feels more personal).
   whatsappGreeting: {
