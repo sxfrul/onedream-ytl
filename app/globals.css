@@ -4080,3 +4080,20 @@ select:not([multiple]):disabled {
   font-weight: 600;
   font-size: 0.75rem;
 }
+
+/* Small product thumbnail on order item lines - staff recognise the
+   item at a glance. Plain <img> (lazy-loaded) keeps it simple; tiny
+   images don't benefit from next/image optimisation. */
+.order-item__thumb {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: var(--color-sand);
+}
+
+.order-item__name {
+  flex: 1;
+  min-width: 0; /* long names wrap instead of stretching the row */
+}

@@ -59,12 +59,14 @@ export default function OrderManager({ active }) {
   // "new" orders already seen - the chime only plays for unseen ones.
   const knownNewIds = useRef(null);
 
-  // --- product price map (for price verification on order cards) -----------
-  // Fetches the CURRENT shop prices once, so each order item can be compared
+  // --- product map (price verification + item thumbnails) --------------------
+  // Fetches the CURRENT shop data once, so each order item can be compared
   // against the live price: if an order's stored price differs from the
   // product's current price, the card shows both - staff instantly see any
   // mismatch (tampering or a price changed after the order was placed).
-  const [priceMap, setPriceMap] = useState(null); // { productId: livePrice }
+  // Also keeps each product's photo so order items show a small thumbnail -
+  // staff recognise the item at a glance instead of guessing by name.
+  const [productMap, setProductMap] = useState(null); // { productId: { price, image } }
 
   useEffect(() => {
     let cancelled = false;
@@ -78,12 +80,12 @@ export default function OrderManager({ active }) {
             p.discount_percent > 0
               ? Math.round(Number(p.price) * (100 - p.discount_percent)) / 100
               : Number(p.price);
-          map[p.id] = live;
+          map[p.id] = { price: live, image: p.image_url || "" };
         }
-        setPriceMap(map);
+        setProductMap(map);
       })
       .catch(() => {
-        // price list unavailable - cards just show the order's own price
+        // product list unavailable - cards just show the order's own data
       });
     return () => {
       cancelled = true;
@@ -238,7 +240,7 @@ export default function OrderManager({ active }) {
   const actionPager = usePagination(needsAction, { pageSize: 10 });
   const finishedPager = usePagination(finished, { pageSize: 10 });
 
-  const cardProps = { t, openOrder, setOpenOrder, waMessageFor, customerWaLink, statusLabel, placedAt, priceMap };
+  const cardProps = { t, openOrder, setOpenOrder, waMessageFor, customerWaLink, statusLabel, placedAt, productMap };
 
   return (
     <div>
@@ -362,7 +364,7 @@ function OrderCard({
   customerWaLink,
   statusLabel,
   placedAt,
-  priceMap,
+  productMap,
 }) {
   const isNew = order.status === "new";
   const isConfirmed = order.status === "confirmed";
@@ -400,17 +402,31 @@ function OrderCard({
         </div>
       )}
 
-      {/* items - each line shows the order's price; if the product's
+      {/* items - small photo thumbnail + the order's price; if the product's
           CURRENT shop price differs (changed after ordering, or tampered),
           the live price is shown next to it so staff can verify. */}
       <ul className="order-card__items">
         {(order.items || []).map((item, i) => {
-          const livePrice = priceMap ? priceMap[item.id] : undefined;
+          const product = productMap ? productMap[item.id] : undefined;
+          const livePrice = product ? product.price : undefined;
           const known = livePrice !== undefined;
           const differs = known && Math.abs(livePrice - Number(item.price)) > 0.001;
+          const image = product?.image;
           return (
             <li key={i}>
-              {item.qty} × {item.name}
+              {/* thumbnail - staff recognise the item at a glance */}
+              {image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="order-item__thumb"
+                  src={image}
+                  alt=""
+                  loading="lazy"
+                />
+              ) : null}
+              <span className="order-item__name">
+                {item.qty} × {item.name}
+              </span>
               <span className="order-card__item-price">
                 {t.featured.currencySymbol}
                 {(item.price * item.qty).toFixed(2)}
