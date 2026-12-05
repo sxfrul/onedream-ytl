@@ -154,7 +154,7 @@ export default function OrderManager({ active }) {
   }
 
   function waMessageFor(order, s) {
-    if (s === "confirmed") return customerConfirmMessage(order, t);
+    if (s === "confirmed") return customerConfirmMessage(order);
     if (s === "completed") return customerCompletedMessage(order);
     if (s === "cancelled") return customerCancelledMessage(order);
     return "";
