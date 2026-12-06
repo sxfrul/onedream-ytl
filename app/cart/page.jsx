@@ -156,20 +156,35 @@ export default function CartPage() {
             <p className="cart-success__text">
               {format(t.cart.orderPlacedText, { id: placed, phone: orderInfo.phone })}
             </p>
-            <p className="cart-success__pickup">
+              <p className="cart-success__pickup">
               <strong>{t.cart.pickupAt}</strong>
               <br />
               {shopInfo.addressLines.join(", ")}
             </p>
-            {/* Continue to payment: opens WhatsApp with the order summary;
-                the shop's WhatsApp Business account takes it from there. */}
+
+            {/* Payment QR: customer scans, pays, then sends proof on WhatsApp */}
+            <div className="cart-success__qr">
+              <p>
+                <strong>{t.cart.scanToPay}</strong>
+              </p>
+              <Image
+                src="/images/qr.jpeg"
+                alt={t.cart.scanToPay}
+                width={240}
+                height={240}
+                priority
+                style={{ width: "240px", height: "auto", margin: "0 auto", display: "block" }}
+              />
+              <p className="admin-form__hint">{t.cart.sendProofHint}</p>
+            </div>
+
             <a
               className="btn btn--whatsapp cart-success__wa"
               href={waToShop}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t.cart.continueToPayment}
+              {t.cart.sendProofButton}
             </a>
             <div className="cart-success__actions">
               <Link href="/" className="btn btn--outline">
