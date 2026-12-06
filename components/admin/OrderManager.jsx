@@ -31,6 +31,20 @@ function customerWaLink(phone, message) {
   return `https://wa.me/${p}?text=${encodeURIComponent(message)}`;
 }
 
+ // Human label for the delivery method stored on the order
+  function deliveryLabel(order, tt) {
+    return (
+      {
+        pickup: tt.orders.deliveryPickupShort,
+        sriAman: tt.orders.deliverySriAmanShort,
+        sarawak: tt.orders.deliverySarawakShort,
+        peninsular: tt.orders.deliveryPeninsularShort,
+        whatsapp: tt.orders.deliveryWhatsappShort,
+        at_pickup: tt.orders.deliveryPickupShort, // old orders before delivery options
+      }[order.fulfilment] || order.fulfilment
+    );
+  }
+
 // Status pill labels + colors
 const STATUS_CLASSES = {
   new: "pill--low",      // amber
@@ -221,19 +235,7 @@ export default function OrderManager({ active }) {
     }[s] || s;
   }
 
-  // Human label for the delivery method stored on the order
-  function deliveryLabel(order, tt) {
-    return (
-      {
-        pickup: tt.orders.deliveryPickupShort,
-        sriAman: tt.orders.deliverySriAmanShort,
-        sarawak: tt.orders.deliverySarawakShort,
-        peninsular: tt.orders.deliveryPeninsularShort,
-        whatsapp: tt.orders.deliveryWhatsappShort,
-        at_pickup: tt.orders.deliveryPickupShort, // old orders before delivery options
-      }[order.fulfilment] || order.fulfilment
-    );
-  }
+ 
 
   function placedAt(order) {
     return new Date(order.created_at).toLocaleString();
