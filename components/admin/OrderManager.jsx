@@ -35,12 +35,12 @@ function customerWaLink(phone, message) {
   function deliveryLabel(order, tt) {
     return (
       {
-        pickup: tt.orders.deliveryPickupShort,
-        sriAman: tt.orders.deliverySriAmanShort,
-        sarawak: tt.orders.deliverySarawakShort,
-        peninsular: tt.orders.deliveryPeninsularShort,
-        whatsapp: tt.orders.deliveryWhatsappShort,
-        at_pickup: tt.orders.deliveryPickupShort, // old orders before delivery options
+        pickup: tt.cart.deliveryPickupShort,
+        sriAman: tt.cart.deliverySriAmanShort,
+        sarawak: tt.cart.deliverySarawakShort,
+        peninsular: tt.cart.deliveryPeninsularShort,
+        whatsapp: tt.cart.deliveryWhatsappShort,
+        at_pickup: tt.cart.deliveryPickupShort, // old orders before delivery options
       }[order.fulfilment] || order.fulfilment
     );
   }
