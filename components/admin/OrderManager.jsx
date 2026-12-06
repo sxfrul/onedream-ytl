@@ -221,6 +221,20 @@ export default function OrderManager({ active }) {
     }[s] || s;
   }
 
+  // Human label for the delivery method stored on the order
+  function deliveryLabel(order, tt) {
+    return (
+      {
+        pickup: tt.orders.deliveryPickupShort,
+        sriAman: tt.orders.deliverySriAmanShort,
+        sarawak: tt.orders.deliverySarawakShort,
+        peninsular: tt.orders.deliveryPeninsularShort,
+        whatsapp: tt.orders.deliveryWhatsappShort,
+        at_pickup: tt.orders.deliveryPickupShort, // old orders before delivery options
+      }[order.fulfilment] || order.fulfilment
+    );
+  }
+
   function placedAt(order) {
     return new Date(order.created_at).toLocaleString();
   }
@@ -399,6 +413,21 @@ function OrderCard({
       {isActionCard && (
         <div className={`order-card__payguide ${payViaWa ? "order-card__payguide--wa" : ""}`}>
           {payViaWa ? `💳 ${t.orders.chipSendQr}` : `💵 ${t.orders.chipPaidAtStore}`}
+        </div>
+      )}
+
+      {/* delivery info - what staff need to know to fulfil the order */}
+      {isActionCard && (
+        <div className="order-card__payguide order-card__delivery">
+          <strong>{deliveryLabel(order, t)}</strong>
+          {order.shipping_fee > 0 && (
+            <span>
+              {" "}
+              ({t.featured.currencySymbol}
+              {Number(order.shipping_fee).toFixed(2)})
+            </span>
+          )}
+          {order.address ? <span className="order-card__address">{"\n"}{order.address}</span> : null}
         </div>
       )}
 
