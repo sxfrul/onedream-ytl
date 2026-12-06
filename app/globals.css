@@ -4097,3 +4097,75 @@ select:not([multiple]):disabled {
   flex: 1;
   min-width: 0; /* long names wrap instead of stretching the row */
 }
+
+/* ===== Delivery choice (checkout) ============================================= */
+/* Same visual pattern as the old payment choice - radio cards. */
+
+.cart-delivery {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cart-delivery legend {
+  font-weight: 600;
+  font-size: var(--fs-small);
+  margin-bottom: 0.3rem;
+}
+
+.cart-delivery__option {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--color-rose-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.cart-delivery__option:hover {
+  border-color: var(--color-rose-gold);
+}
+
+.cart-delivery__option--active {
+  border-color: var(--color-rose-gold);
+  background-color: var(--color-cream);
+}
+
+.cart-delivery__option input {
+  margin-top: 0.3rem;
+  accent-color: var(--color-rose-gold);
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.cart-delivery__option span {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Shipping row under the item total */
+.cart-total--shipping {
+  border-top: 1px dashed var(--color-rose-soft);
+  padding-top: 0.6rem;
+  color: var(--color-rose-gold);
+}
+
+/* Delivery info banner on order cards */
+.order-card__delivery {
+  background-color: var(--color-cream);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.order-card__address {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(61, 43, 36, 0.75);
+  white-space: pre-line; /* the newline before the address renders */
+}

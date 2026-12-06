@@ -31,6 +31,11 @@ export default function CartPage() {
   // Kept as state-shaped constant so the payload/API stay compatible if
   // more options return later.
   const paymentMethod = "via_whatsapp";
+
+  // Delivery choice (pickup stays the default). Each option has a fee and
+  // a max-item cap; the address is required for delivered orders.
+  const [delivery, setDelivery] = useState("pickup");
+  const [address, setAddress] = useState("");
   const [error, setError] = useState(null);
   // Sold-out items from the server's stock check: [{ name, stock }, ...]
   const [stockIssues, setStockIssues] = useState(null);
@@ -42,6 +47,26 @@ export default function CartPage() {
 
   const currency = t.featured.currencySymbol;
 
+  // The delivery options. Fees and item caps are the shop's rules; the
+  // "whatsapp" option is for outside-Malaysia/custom cases (staff arrange
+  // the actual postage cost in the chat - shown as "add on upon WhatsApp").
+  const DELIVERY_OPTIONS = {
+    pickup: { fee: 0 },
+    sriAman: { fee: 5, maxItems: null },
+    sarawak: { fee: 10, maxItems: 3 },
+    peninsular: { fee: 15, maxItems: 2 },
+    whatsapp: { fee: 0, maxItems: null },
+  };
+
+  const deliveryOption = DELIVERY_OPTIONS[delivery] || DELIVERY_OPTIONS.pickup;
+  const shippingFee = deliveryOption.fee;
+  // Grand total = items + delivery fee
+  const grandTotal = Math.round((total + shippingFee) * 100) / 100;
+  // Total item count (for the max-items caps: 2 lipsticks + 1 serum = 3)
+  const itemCount = items.reduce((sum, i) => sum + i.qty, 0);
+  const overItemCap =
+    deliveryOption.maxItems !== null && itemCount > deliveryOption.maxItems;
+
   // --- submit the order ----------------------------------------------------
   async function placeOrder(e) {
     e.preventDefault();
@@ -51,6 +76,10 @@ export default function CartPage() {
     if (!name.trim()) return setError(t.cart.errName);
     const cleanPhone = phone.replace(/[^0-9+]/g, "");
     if (cleanPhone.replace(/\D/g, "").length < 8) return setError(t.cart.errPhone);
+    // Delivered orders need somewhere to deliver to
+    if (delivery !== "pickup" && delivery !== "whatsapp" && !address.trim()) {
+      return setError(t.cart.errAddress);
+    }
 
     setBusy(true);
     try {
@@ -58,9 +87,12 @@ export default function CartPage() {
       const orderDetails = {
         name: name.trim(),
         phone: cleanPhone,
-        total: total.toFixed(2),
+        total: grandTotal.toFixed(2),
         items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
         payment: paymentMethod, // "in_store" | "via_whatsapp"
+        delivery,
+        shippingFee,
+        address: address.trim(),
       };
 
       const res = await fetch("/api/orders", {
@@ -71,7 +103,10 @@ export default function CartPage() {
           customer_phone: orderDetails.phone,
           payment_method: paymentMethod,
           items: orderDetails.items,
-          total,
+          total: grandTotal,
+          fulfilment: delivery,
+          shipping_fee: shippingFee,
+          address: address.trim(),
         }),
       });
       const data = await res.json();
@@ -101,7 +136,15 @@ export default function CartPage() {
     // Pre-filled WhatsApp summary to the SHOP - formatted with items,
     // total and payment method so staff instantly understand it.
     const waToShop = whatsappLink(
-      shopNewOrderMessage({ ...orderInfo, items: orderInfo.items, total: Number(orderInfo.total) })
+      shopNewOrderMessage({
+        ...orderInfo,
+        items: orderInfo.items,
+        total: Number(orderInfo.total),
+        // map the cart's field names onto the message builder's
+        fulfilment: orderInfo.delivery,
+        shipping_fee: orderInfo.shippingFee,
+        address: orderInfo.address,
+      })
     );
 
     return (
@@ -233,6 +276,16 @@ export default function CartPage() {
                 {total.toFixed(2)}
               </span>
             </p>
+            {/* Delivery fee + grand total (only when a delivery option is picked) */}
+            {shippingFee > 0 && (
+              <p className="cart-total cart-total--shipping">
+                {format(t.cart.deliveryFee, { fee: shippingFee.toFixed(2) })}
+                <span className="cart-total__amount">
+                  {t.cart.grandTotal}: {currency}
+                  {grandTotal.toFixed(2)}
+                </span>
+              </p>
+            )}
           </div>
 
           {/* ---- checkout form ---- */}
@@ -290,11 +343,101 @@ export default function CartPage() {
               <p className="admin-form__hint">{t.cart.phoneHint}</p>
             </div>
 
-            {/* Pickup box - the only fulfilment option for now */}
-            <div className="cart-checkout__pickup">
-              <strong>{t.cart.pickupLabel}</strong>
-              <p className="cart-checkout__address">{shopInfo.addressLines.join(", ")}</p>
-            </div>
+            {/* Delivery choice: pickup, or delivery with the shop's fees/caps */}
+            <fieldset className="cart-delivery">
+              <legend>{t.cart.deliveryTitle}</legend>
+
+              <label className={`cart-delivery__option ${delivery === "pickup" ? "cart-delivery__option--active" : ""}`}>
+                <input
+                  type="radio"
+                  name="delivery"
+                  value="pickup"
+                  checked={delivery === "pickup"}
+                  onChange={() => setDelivery("pickup")}
+                />
+                <span>
+                  <strong>{t.cart.deliveryPickup}</strong>
+                  <span className="admin-form__hint">{t.cart.deliveryPickupHint}</span>
+                </span>
+              </label>
+
+              <label className={`cart-delivery__option ${delivery === "sriAman" ? "cart-delivery__option--active" : ""}`}>
+                <input
+                  type="radio"
+                  name="delivery"
+                  value="sriAman"
+                  checked={delivery === "sriAman"}
+                  onChange={() => setDelivery("sriAman")}
+                />
+                <span>
+                  <strong>{t.cart.deliverySriAman}</strong>
+                  <span className="admin-form__hint">{t.cart.deliverySriAmanHint}</span>
+                </span>
+              </label>
+
+              <label className={`cart-delivery__option ${delivery === "sarawak" ? "cart-delivery__option--active" : ""}`}>
+                <input
+                  type="radio"
+                  name="delivery"
+                  value="sarawak"
+                  checked={delivery === "sarawak"}
+                  onChange={() => setDelivery("sarawak")}
+                />
+                <span>
+                  <strong>{t.cart.deliverySarawak}</strong>
+                  <span className="admin-form__hint">{t.cart.deliverySarawakHint}</span>
+                </span>
+              </label>
+
+              <label className={`cart-delivery__option ${delivery === "peninsular" ? "cart-delivery__option--active" : ""}`}>
+                <input
+                  type="radio"
+                  name="delivery"
+                  value="peninsular"
+                  checked={delivery === "peninsular"}
+                  onChange={() => setDelivery("peninsular")}
+                />
+                <span>
+                  <strong>{t.cart.deliveryPeninsular}</strong>
+                  <span className="admin-form__hint">{t.cart.deliveryPeninsularHint}</span>
+                </span>
+              </label>
+
+              <label className={`cart-delivery__option ${delivery === "whatsapp" ? "cart-delivery__option--active" : ""}`}>
+                <input
+                  type="radio"
+                  name="delivery"
+                  value="whatsapp"
+                  checked={delivery === "whatsapp"}
+                  onChange={() => setDelivery("whatsapp")}
+                />
+                <span>
+                  <strong>{t.cart.deliveryWhatsapp}</strong>
+                  <span className="admin-form__hint">{t.cart.deliveryWhatsappHint}</span>
+                </span>
+              </label>
+            </fieldset>
+
+            {/* Max-item cap warning (e.g. postage limits) */}
+            {overItemCap && (
+              <p className="cart-stock-warning" role="alert">
+                {format(t.cart.deliveryItemCap, { max: deliveryOption.maxItems, count: itemCount })}
+              </p>
+            )}
+
+            {/* Delivery address (needed for all delivered options) */}
+            {delivery !== "pickup" && delivery !== "whatsapp" && (
+              <div className="admin-form__field">
+                <label htmlFor="co-address">{t.cart.addressLabel}</label>
+                <textarea
+                  id="co-address"
+                  rows={2}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder={t.cart.addressPlaceholder}
+                />
+              </div>
+            )}
 
             {/* Payment: via WhatsApp only - staff send the QR in the chat.
                 (The in-store option can return later by re-adding the

@@ -125,8 +125,8 @@ export async function POST(request) {
     return Response.json({ error: "item-out-of-stock", items: oversold }, { status: 409 });
   }
 
-  // Total from the CORRECTED prices
-  const realTotal =
+  // Total from the CORRECTED prices (items only)
+  const realItemsTotal =
     Math.round(cleanItems.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100;
 
   // Payment: the only option is via WhatsApp (staff send the QR in chat).
@@ -134,13 +134,47 @@ export async function POST(request) {
   // to the known value if tampered with.
   const paymentMethod = body.payment_method === "in_store" ? "in_store" : "via_whatsapp";
 
+  // --- delivery (never trust the client's fee - enforce the shop's rules) ----
+  const DELIVERY_FEES = {
+    pickup: 0,      // at the shop
+    sriAman: 5,     // within 5km of Sri Aman
+    sarawak: 10,    // postage within Sarawak (max 3 items)
+    peninsular: 15, // Peninsular Malaysia & Sabah (max 2 items)
+    whatsapp: 0,    // arranged in chat - "add on upon WhatsApp"
+  };
+  const VALID_DELIVERY = Object.keys(DELIVERY_FEES);
+  let fulfilment = VALID_DELIVERY.includes(body.fulfilment) ? body.fulfilment : "pickup";
+  const shippingFee = DELIVERY_FEES[fulfilment] || 0;
+
+  // Item caps for the postage options (enforced server-side too)
+  const itemCount = cleanItems.reduce((sum, i) => sum + i.qty, 0);
+  const CAPS = { sarawak: 3, peninsular: 2 };
+  if (CAPS[fulfilment] && itemCount > CAPS[fulfilment]) {
+    return Response.json(
+      { error: "delivery-item-cap", max: CAPS[fulfilment], count: itemCount },
+      { status: 400 }
+    );
+  }
+
+  // Delivered orders need an address
+  let address = String(body.address || "").trim().slice(0, 500);
+  if (fulfilment !== "pickup" && fulfilment !== "whatsapp" && !address) {
+    return Response.json({ error: "missing-address" }, { status: 400 });
+  }
+  if (fulfilment === "pickup" || fulfilment === "whatsapp") address = "";
+
+  // Grand total = corrected items + the shop's own delivery fee
+  const realTotal = Math.round((realItemsTotal + shippingFee) * 100) / 100;
+
   // Insert with the public (anon) client - the RLS policy allows inserts.
   const { data, error } = await anonClient
     .from("orders")
     .insert({
       customer_name: name,
       customer_phone: phone,
-      fulfilment: "at_pickup",
+      fulfilment,
+      shipping_fee: shippingFee,
+      address,
       payment_method: paymentMethod,
       items: cleanItems,
       total: realTotal,
