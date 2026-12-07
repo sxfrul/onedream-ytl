@@ -13,8 +13,23 @@ English and Bahasa Melayu.
 Sarah and her staff update products, prices, banners and promotions
 themselves, so the site always shows what's actually on the shelf.
 
-*Under the hood:* Next.js 14 with plain JavaScript and hand-written CSS,
-a Supabase database, MediaPipe for the camera try-on, hosted on Vercel.
+
+## Tech Stack
+
+| Category | Technology | Purpose |
+|---|---|---|
+| **Frontend** | Next.js 14 | React-based web framework |
+| | React 18 | UI component library |
+| | JavaScript (JSX) | Application logic and UI development |
+| | CSS | Styling and layout |
+| | MediaPipe | Camera-based virtual lipstick try-on |
+| | pdfjs-dist | PDF rendering and downloads |
+| | Custom i18n | English and Bahasa Melayu language support |
+| **Backend** | Next.js API Routes | Backend API endpoints |
+| | Supabase (PostgreSQL) | Database management |
+| | Supabase Auth | Staff authentication and login |
+| **Deployment** | Vercel | Website hosting and deployment |
+
 
 ## Features
 
