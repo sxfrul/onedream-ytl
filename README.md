@@ -1,4 +1,4 @@
-# Beauteeq by Sarah - website
+# 💄 Beauteeq by Sarah — Website
 
 **Beauteeq by Sarah** is a beauty boutique at Plaza Simanggang, Sri Aman,
 selling makeup, skincare, fragrance and bags. This is the shop's website.
