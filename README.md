@@ -13,6 +13,11 @@ English and Bahasa Melayu.
 Sarah and her staff is responsible to update products, prices, banners and promotions
 themselves through the developed Admin Dashboard, so the site always shows what's actually on the shelf.
 
+
+**[🎬 CLICK BELOW FOR DEMO VIDEO](https://drive.google.com/file/d/1tf7aqpXA328KKQRMZ70FeaIxxHNyub56/view?usp=sharing)**
+
+[<img width="720" height="409" alt="Beauteeq by Sarah Demo Video" src="https://github.com/user-attachments/assets/08ead1a9-feb1-46ce-9fb4-778fcbf2bda9" />](https://drive.google.com/file/d/1tf7aqpXA328KKQRMZ70FeaIxxHNyub56/view?usp=sharing)
+
 <img width="720" height="409" alt="image" src="https://github.com/user-attachments/assets/f20a6947-7d3f-4320-8810-f2a3ea839e85" />
 
 ## Tech Stack
