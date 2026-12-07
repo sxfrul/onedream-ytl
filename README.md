@@ -1,17 +1,20 @@
 # Beauteeq by Sarah - website
 
-The live, mobile-first website for **Beauteeq by Sarah**, a beauty boutique
-in Sri Aman, Sarawak (makeup, skincare, fragrance, shoes and bags). Every
-page works in English and Bahasa Melayu.
+**Beauteeq by Sarah** is a beauty boutique at Plaza Simanggang, Sri Aman,
+selling makeup, skincare, fragrance and bags. This is the shop's website.
 
-Customers can browse the catalogue, search, try lipstick shades on with
-their camera, and place orders for pickup or delivery. Staff run everything
-(products, banners, promotions, orders) from one admin page, with no code
-changes needed.
+You can browse what's in stock, see what's on sale, and try lipstick shades
+on with your phone camera before you buy. When you've found what you like,
+order it online and either collect it from the shop or have it delivered
+anywhere in Malaysia. Payment and any questions go through WhatsApp, so
+you're always talking to a real person at the shop. The whole site is in
+English and Bahasa Melayu.
 
-Built with **Next.js 14** (App Router, plain JavaScript + JSX) and **no UI
-framework**: one commented CSS file and hand-written components. Data lives
-in a free **Supabase** database, and the site is deployed free on **Vercel**.
+Sarah and her staff update products, prices, banners and promotions
+themselves, so the site always shows what's actually on the shelf.
+
+*Under the hood:* Next.js 14 with plain JavaScript and hand-written CSS,
+a Supabase database, MediaPipe for the camera try-on, hosted on Vercel.
 
 ## Features
 
@@ -23,7 +26,7 @@ in a free **Supabase** database, and the site is deployed free on **Vercel**.
 | `/makeup`, `/skincare`, `/fragrance`, `/bags`, … | Catalogue pages: live stock, prices and sale prices, paginated |
 | `/product/[id]` | Product page with description, enlarged photo and add-to-cart |
 | `/search?q=…` | Live search by product name or brand, shareable as a link |
-| `/tryon` | Virtual lipstick try-on with the phone camera (runs on the device, nothing uploaded) |
+| `/tryon` | Virtual lipstick try-on with the phone camera. Uses Google's **MediaPipe** Face Landmarker to track the lips live in the browser. Nothing is uploaded. |
 | `/cart` | Cart and guest checkout (no account needed) |
 
 **Checkout flow**
